@@ -533,6 +533,16 @@ def test_a_reply_is_priced_by_the_model_it_names():
     assert unknown["cost_usd"] is None and unknown["unpriced_models"] == ["some-other-model"]
 
 
+def test_sol_pricing_separates_cache_and_applies_long_context_to_whole_request():
+    sol = harness.reply_tokens("gpt-6.2-sol", None, {
+        "input_tokens": 1000, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 200,
+        "output_tokens": 300,
+    })
+    assert harness.tally([sol], 1)["cost_usd"] == pytest.approx((2000 + 250 + 20 + 3000) / 1e6)
+    long = {**sol, "model": "gpt-6.2-sol-2026-12-01", "input": 272000}
+    assert harness.tally([long], 1)["cost_usd"] == pytest.approx((272000 * 4 + 500 + 40 + 4500) / 1e6)
+
+
 def test_the_runs_model_logs_are_read_one_reply_per_assistant_line(tmp_path):
     run = tmp_path / "run_1"
     run.mkdir()
