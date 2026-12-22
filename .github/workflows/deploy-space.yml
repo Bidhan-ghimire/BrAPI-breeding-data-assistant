@@ -1,0 +1,44 @@
+name: Deploy Hugging Face Space
+
+"on":
+  release:
+    types: [published]
+  workflow_dispatch: {}  # Permission and change preview only
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: >-
+      github.repository == 'Bidhan-ghimire/BrAPI-breeding-data-assistant' &&
+      ((github.event_name == 'release' && github.event.release.draft == false &&
+        github.event.release.prerelease == false) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/initial-release'))
+    uses: ./.github/workflows/tests.yml
+
+  space:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: brapi-space-${{ github.event_name }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0  # Compare with the previous deployment, initially v1.1.
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install the deployment client
+        run: python -m pip install --disable-pip-version-check huggingface_hub==1.33.0
+
+      - name: Check Space access and deploy only a published stable release
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python -I .github/scripts/deploy_space.py
