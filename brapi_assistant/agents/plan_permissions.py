@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import get_args
 
-from contracts import EndpointFamily, FetchManifest, Plan
+from brapi_assistant.contracts import EndpointFamily, FetchManifest, Plan
 
 
 _ACTION_FAMILIES: dict[str, EndpointFamily | None] = {

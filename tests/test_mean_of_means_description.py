@@ -5,7 +5,7 @@ every group; the calls they name give the mean of all the saved group means, eac
 leaves groups out (review 2026-10-24). Everything here is SYNTHETIC."""
 import statistics
 
-import analyst_tools as at
+from brapi_assistant.analysis import analyst_tools as at
 from test_correlate_entry_means import claims, registry, row, save_rows  # noqa: F401  (the registry fixture)
 from test_view_says_what_the_table_is import group_table, plots, run
 

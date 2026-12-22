@@ -8,12 +8,12 @@ from types import SimpleNamespace
 import anyio
 import pytest
 
-import agents.analyst as an
-from agents.coordinator import render_numeric_table
-from analyst_tools import AnalystTools
-from artifacts import ArtifactRegistry
-from contracts import AgentResult
-from llm import Budget, FakeModelClient, compact_tool_result, reply_text, reply_tools
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.agents.coordinator import render_numeric_table
+from brapi_assistant.analysis.analyst_tools import AnalystTools
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AgentResult
+from brapi_assistant.llm import Budget, FakeModelClient, compact_tool_result, reply_text, reply_tools
 
 
 def catalog(tmp_path, count=8):

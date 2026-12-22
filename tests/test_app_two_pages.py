@@ -11,7 +11,7 @@ import json
 import pytest
 
 import test_local_mcp_controller as tl
-from brapi_client import TransportResponse
+from brapi_assistant.brapi_client import TransportResponse
 from part2_support import load_fixture
 from test_local_mcp_controller import QUESTION, _part2_flow, saved, turn  # noqa: F401  (_part2_flow is autouse there)
 

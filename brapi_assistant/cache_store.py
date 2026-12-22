@@ -44,7 +44,7 @@ from typing import Annotated
 
 from pydantic import Field, ValidationError, field_validator
 
-from contracts import (
+from brapi_assistant.contracts import (
     BaseUrl,
     Count,
     EndpointPath,

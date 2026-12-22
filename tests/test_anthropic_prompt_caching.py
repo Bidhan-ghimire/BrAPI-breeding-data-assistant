@@ -13,9 +13,9 @@ import anyio
 import httpx2
 import pytest
 
-import llm
-import triage
-from llm import LlmSettings
+from brapi_assistant import llm
+from brapi_assistant.chat import triage
+from brapi_assistant.llm import LlmSettings
 from test_anthropic_provider import (SYSTEM, USER, asked_tools, claude_settings, markers, message, message_json,
                                      no_sdk_variables_from_the_shell, open_client, result_for, run, stripped, text, tool_use)  # noqa: F401
 from test_eval_harness import harness

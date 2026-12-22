@@ -13,8 +13,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-import cache_store as cs
-from cache_store import CacheCorruptError, CacheError, CacheIdentity, CacheStore, cache_key, canonical_json
+from brapi_assistant import cache_store as cs
+from brapi_assistant.cache_store import CacheCorruptError, CacheError, CacheIdentity, CacheStore, cache_key, canonical_json
 
 T0 = datetime(2026, 9, 25, 12, 0, 0, tzinfo=timezone.utc)
 CASSAVA = "https://cassavabase.org/brapi/v2"

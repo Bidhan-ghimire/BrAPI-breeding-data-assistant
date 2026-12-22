@@ -11,14 +11,14 @@ import anyio
 import pytest
 from mcp import ClientSession
 
-import agents.analyst as analyst
-import analyst_tools as at
-import brapi_mcp_server as brapi
+from brapi_assistant.agents import analyst
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as brapi
 from synthetic_support import synthetic_approval, synthetic_inputs, context
-from brapi_client import Settings, TransportResponse
-from breeding_mcp_server import BreedingMcpService
-from contracts import FetchApproval
-from mcp_bridge import McpTools
+from brapi_assistant.brapi_client import Settings, TransportResponse
+from brapi_assistant.mcp.breeding_mcp_server import BreedingMcpService
+from brapi_assistant.contracts import FetchApproval
+from brapi_assistant.mcp.mcp_bridge import McpTools
 
 BASE = "https://synthetic.invalid/brapi/v2"
 

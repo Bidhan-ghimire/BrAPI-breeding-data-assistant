@@ -13,15 +13,15 @@ from types import SimpleNamespace
 
 import pytest
 
-import app
-import brapi_client as bc
-import run as ctl
-from agents.coordinator import CoordinatorResult
-from brapi_client import Settings, TransportResponse
-from cache_store import CacheStore
-from contracts import Plan, PlanStep, ResolvedScope
+from brapi_assistant.ui import app
+from brapi_assistant import brapi_client as bc
+from brapi_assistant import run as ctl
+from brapi_assistant.agents.coordinator import CoordinatorResult
+from brapi_assistant.brapi_client import Settings, TransportResponse
+from brapi_assistant.cache_store import CacheStore
+from brapi_assistant.contracts import Plan, PlanStep, ResolvedScope
 from part2_support import load_fixture, seed_fixture
-from llm import FakeModelClient, reply_text, reply_tools
+from brapi_assistant.llm import FakeModelClient, reply_text, reply_tools
 from part2_support import part2_runtime, synthetic_models
 
 

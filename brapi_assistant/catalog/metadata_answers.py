@@ -6,9 +6,9 @@ import html
 import re
 from typing import Any
 
-from agents.coordinator import person_words
-from brapi_mcp_server import materialize_metadata_result
-from contracts import AnalysisReport, MetadataFact, Plan, RetrievalReport
+from brapi_assistant.agents.coordinator import person_words
+from brapi_assistant.mcp.brapi_mcp_server import materialize_metadata_result
+from brapi_assistant.contracts import AnalysisReport, MetadataFact, Plan, RetrievalReport
 
 MAX_METADATA_ENTITIES = 20
 IDENTITY = {"studies": ("study", "studyDbId", "studyName"),

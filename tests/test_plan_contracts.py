@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-import contracts as c
+from brapi_assistant import contracts as c
 
 NOW = datetime(2026, 9, 27, 12, 0, 0, tzinfo=timezone.utc)
 BASE = "https://synthetic.invalid/brapi/v2"

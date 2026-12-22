@@ -22,10 +22,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal
 
-import catalog_lists
-from agents.coordinator import add_follow_up
-from metadata_answers import render_metadata_facts
-from run import readable_answer, scope_mismatches
+from brapi_assistant.catalog import catalog_lists
+from brapi_assistant.agents.coordinator import add_follow_up
+from brapi_assistant.catalog.metadata_answers import render_metadata_facts
+from brapi_assistant.run import readable_answer, scope_mismatches
 
 __all__ = ["MAX_TURNS", "ApprovedScope", "PastTurn", "ConversationMemory", "approved_scope", "first_answer_line", "past_turn",
            "for_model", "follow_up_question", "head_and_tail"]

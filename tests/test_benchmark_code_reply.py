@@ -16,9 +16,9 @@ sys.modules[_spec.name] = bench
 _spec.loader.exec_module(bench)
 harness = bench.harness
 
-import triage  # noqa: E402  (the app's directory is on the path once the benchmark is loaded)
-from llm import reply_text  # noqa: E402
-from run import Models, RunConfig  # noqa: E402
+from brapi_assistant.chat import triage  # noqa: E402  (the app's directory is on the path once the benchmark is loaded)
+from brapi_assistant.llm import reply_text  # noqa: E402
+from brapi_assistant.run import Models, RunConfig  # noqa: E402
 from test_triage import chat, decision, model_factory, no_runs, talk  # noqa: E402,F401  (the scripted front door)
 
 HOST = "sweetpotatobase.org"

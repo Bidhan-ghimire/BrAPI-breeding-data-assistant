@@ -19,10 +19,10 @@ from pathlib import Path
 
 import anyio
 
-import agents.analyst as an
-import agents.coordinator as co
-from contracts import ToolResult
-from llm import Budget, FakeModelClient, reply_text, reply_tools
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.contracts import ToolResult
+from brapi_assistant.llm import Budget, FakeModelClient, reply_text, reply_tools
 from part2_support import synthetic_context
 
 ROWS = {r["sub_id"]: r["question"] for r in json.loads(
@@ -191,7 +191,7 @@ def test_the_persons_answer_to_the_analysts_question_reaches_the_guard(tmp_path,
     import asyncio
     import dataclasses
 
-    import run as ctl
+    from brapi_assistant import run as ctl
     from part2_support import SYNTHETIC_BASE, part2_config, part2_runtime, synthetic_models
 
     part2_runtime(monkeypatch, server=SYNTHETIC_BASE)

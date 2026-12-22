@@ -17,11 +17,11 @@ from pathlib import Path
 import anyio
 import pytest
 
-import agents.analyst as an
-import analyst_tools as at
-import brapi_mcp_server as srv
-from contracts import AnalysisReport, MeasurementMeta, ToolError, ToolResult
-from llm import REPEAT_ENDED, Budget, FakeModelClient, reply_text, reply_tools
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.contracts import AnalysisReport, MeasurementMeta, ToolError, ToolResult
+from brapi_assistant.llm import REPEAT_ENDED, Budget, FakeModelClient, reply_text, reply_tools
 from part2_support import synthetic_context
 
 PART2 = Path(__file__).resolve().parents[1]
@@ -423,7 +423,7 @@ def test_an_exact_repeat_gets_its_saved_result_and_the_second_ends_the_analysis(
 def test_the_answer_says_code_ended_the_analysis(tmp_path):
     """Review of A, SHOULD-FIX 1: the answer the person reads says code ended the analysis (a model would otherwise have
     finished, or asked); a normal finish says nothing of the kind."""
-    import chat_presenter as cp
+    from brapi_assistant.chat import chat_presenter as cp
     from types import SimpleNamespace
 
     def shown(model):
@@ -508,7 +508,7 @@ def test_what_the_model_is_shown_for_a_saved_refusal(tmp_path):
 def test_a_step_ended_on_a_refused_call_says_which_calculation_was_refused(tmp_path):
     """Review of the refusal change, SHOULD-FIX 2 (its probe: "Rows 6" for a mean question, the mean refused three times): when
     a call that ended the step was refused by the tool, the answer names the tool and says its numbers are not in it."""
-    import chat_presenter as cp
+    from brapi_assistant.chat import chat_presenter as cp
     from types import SimpleNamespace
 
     ctx = make_ctx(tmp_path)

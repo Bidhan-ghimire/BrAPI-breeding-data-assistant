@@ -15,8 +15,8 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-import brapi_client as bc
-from brapi_client import (
+from brapi_assistant import brapi_client as bc
+from brapi_assistant.brapi_client import (
     BrapiClient,
     BrapiClientError,
     NotAuthorized,
@@ -26,8 +26,8 @@ from brapi_client import (
     TransportResponse,
     records_to_df,
 )
-from cache_store import CacheIdentity, CacheStore
-from contracts import FetchApproval, StudyFilters
+from brapi_assistant.cache_store import CacheIdentity, CacheStore
+from brapi_assistant.contracts import FetchApproval, StudyFilters
 
 BASE = "https://cassavabase.org/brapi/v2"
 T0 = datetime(2026, 9, 25, 12, 0, 0, tzinfo=timezone.utc)

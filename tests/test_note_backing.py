@@ -10,10 +10,10 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-import chat_presenter as cp
-import note_backing as nb
-import run as ctl
-from contracts import AnalysisReport, Claim, Exclusion, MetadataFact, RetrievalReport, StudyStatusEntry
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.chat import note_backing as nb
+from brapi_assistant import run as ctl
+from brapi_assistant.contracts import AnalysisReport, Claim, Exclusion, MetadataFact, RetrievalReport, StudyStatusEntry
 from part2_support import part2_config, synthetic_models
 from test_eval_harness import FIXTURES, MEASURED, _part2_flow, place, scripted_front_door  # noqa: F401  (fixtures; _part2_flow is autouse)
 from test_note_numbers import B264, B264_ANSWER, B264_CELLS, B264_CLAIMS

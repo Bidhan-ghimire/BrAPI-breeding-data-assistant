@@ -33,14 +33,14 @@ from types import SimpleNamespace
 
 import pytest
 
-import app
-import conversation
-from app_help import faq_items
-from llm import FakeModelClient, LlmConfigError, ModelProviderError, reply_text, reply_tools
-from run import (ANALYST_PROMPT, CATALOG_PROMPT, CLARIFY_PROMPT, DATA_REVIEW_PROMPT, RETRIEVER_PROMPT, NEXT_STEP_PROMPT,
+from brapi_assistant.ui import app
+from brapi_assistant.chat import conversation
+from brapi_assistant.ui.app_help import faq_items
+from brapi_assistant.llm import FakeModelClient, LlmConfigError, ModelProviderError, reply_text, reply_tools
+from brapi_assistant.run import (ANALYST_PROMPT, CATALOG_PROMPT, CLARIFY_PROMPT, DATA_REVIEW_PROMPT, RETRIEVER_PROMPT, NEXT_STEP_PROMPT,
                  RunConfig)
-from agents.coordinator import KnownMetadata, KnownStudy, KnownVariable
-import catalog_lists
+from brapi_assistant.agents.coordinator import KnownMetadata, KnownStudy, KnownVariable
+from brapi_assistant.catalog import catalog_lists
 
 SOURCE = "https://waiting.invalid/brapi/v2"
 APPROVAL = "approve / edit / cancel: "
@@ -135,7 +135,7 @@ def unusable_settings():
 
 @pytest.fixture
 def chat(tmp_path, monkeypatch):
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
 
     monkeypatch.setenv("BRAPI_BASE_URL", SOURCE)
     requests: list[object] = []

@@ -29,12 +29,12 @@ from pathlib import Path
 
 import pytest
 
-import catalog_summary
-from agents.coordinator import KnownMetadata, KnownStudy, KnownVariable
-from brapi_mcp_server import ExportMetadataArgs, ToolContext, build_context, tool_export_metadata
-from cache_store import CacheStore
+from brapi_assistant.catalog import catalog_summary
+from brapi_assistant.agents.coordinator import KnownMetadata, KnownStudy, KnownVariable
+from brapi_assistant.mcp.brapi_mcp_server import ExportMetadataArgs, ToolContext, build_context, tool_export_metadata
+from brapi_assistant.cache_store import CacheStore
 from part2_support import seed_fixture
-from run import RunConfig
+from brapi_assistant.run import RunConfig
 
 BASE = "https://summary.invalid/brapi/v2"
 FETCHED = datetime(2026, 6, 1, 0, 0, tzinfo=timezone.utc)          # part2_support.FIXTURE_FETCHED_AT
@@ -79,7 +79,7 @@ def seed_catalog(cache_dir: Path, base: str = BASE, *, studies: bool = True, var
 @pytest.fixture
 def place(tmp_path, monkeypatch):
     """The settings a front-door read sees, a transport that records any request, and a clean summary memory."""
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
 
     monkeypatch.setenv("BRAPI_BASE_URL", BASE)
     monkeypatch.setenv("BRAPI_MODE", "live")                    # even with live settings, the summary reads offline

@@ -25,12 +25,12 @@ from pathlib import Path
 
 import pytest
 
-import app
-import catalog_lists
-import catalog_summary
-import run as ctl
-from brapi_client import BrapiClient, BrapiClientError, Settings, TransportResponse
-from cache_store import CacheIdentity, CacheStore
+from brapi_assistant.ui import app
+from brapi_assistant.catalog import catalog_lists
+from brapi_assistant.catalog import catalog_summary
+from brapi_assistant import run as ctl
+from brapi_assistant.brapi_client import BrapiClient, BrapiClientError, Settings, TransportResponse
+from brapi_assistant.cache_store import CacheIdentity, CacheStore
 from part2_support import FIXTURE_FETCHED_AT, load_fixture, part2_runtime, seed_fixture, synthetic_models
 
 LIVE_BASE = "https://refresh.invalid/brapi/v2"
@@ -60,7 +60,7 @@ class FakeLiveServer:
 @pytest.fixture
 def place(tmp_path, monkeypatch):
     """Live settings, the catalogs SAVED (their replies say they were fetched 2026-06-01), a fake server, reviewed notes."""
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
 
     monkeypatch.setenv("BRAPI_MODE", "live")
     monkeypatch.setenv("BRAPI_BASE_URL", LIVE_BASE)
@@ -334,7 +334,7 @@ def kwargs_for(place, cache_dir: Path, max_age: float | None = 24, **extra):
 
 
 def front_door(*labels: str):
-    from llm import FakeModelClient, reply_text
+    from brapi_assistant.llm import FakeModelClient, reply_text
     model = FakeModelClient([reply_text(json.dumps({"label": label, "reason": "scripted", "reply": ""}), model="mock-model")
                              for label in labels], reported_model="mock-model")
     return model, (lambda: model)

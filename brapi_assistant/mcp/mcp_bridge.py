@@ -18,7 +18,7 @@ from typing import Any, Literal
 import anyio
 from pydantic import ValidationError
 
-from contracts import ToolError, ToolResult
+from brapi_assistant.contracts import ToolError, ToolResult
 
 __all__ = ["BridgeError", "BridgeTimeout", "BridgeClosed", "McpTools", "to_model_tools"]
 
@@ -213,7 +213,7 @@ class McpTools:
         """[{name, description, inputSchema}] exactly as the server advertises them."""
         self._require_open()
         if self.mode == "direct":
-            from brapi_mcp_server import tool_schemas
+            from brapi_assistant.mcp.brapi_mcp_server import tool_schemas
 
             return await anyio.to_thread.run_sync(tool_schemas)
         try:
@@ -251,7 +251,7 @@ class McpTools:
         arguments = dict(args or {})
         self.calls_made += 1
         if self.mode == "direct":
-            from brapi_mcp_server import dispatch
+            from brapi_assistant.mcp.brapi_mcp_server import dispatch
 
             return await anyio.to_thread.run_sync(dispatch, self.ctx, name, arguments)
         try:

@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-import pvalues as pv
+from brapi_assistant.analysis import pvalues as pv
 
 
 def t_of_r(r: float, n: int) -> float:

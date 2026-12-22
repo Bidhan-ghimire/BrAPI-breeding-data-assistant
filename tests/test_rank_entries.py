@@ -12,14 +12,14 @@ from types import SimpleNamespace
 
 import pytest
 
-import agents.analyst as an
-import agents.coordinator as co
-import analyst_tools as at
-import brapi_mcp_server as srv
-import chat_presenter as cp
-import triage
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim, MeasurementMeta
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.chat import triage
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim, MeasurementMeta
 from part2_support import SYNTHETIC_BASE, synthetic_context
 
 # entry ID, name, two plot values. Means: G1 11, G2 21, G3 16, G4 31, G5 21 (tied with G2), G6 none (no valid value).
@@ -195,7 +195,7 @@ def test_the_analyst_loop_keeps_the_ranking_claims(tmp_path):
 
     import anyio
 
-    from llm import Budget, FakeModelClient, reply_text, reply_tools
+    from brapi_assistant.llm import Budget, FakeModelClient, reply_text, reply_tools
 
     ctx = synthetic_context(cache_dir=tmp_path / "cache", out_dir=tmp_path / "out", run_id="run_rank_loop")
     inputs = an.synthetic_inputs(ctx, "SYNTHETIC: which clone had the highest mean of V1 in S1?")

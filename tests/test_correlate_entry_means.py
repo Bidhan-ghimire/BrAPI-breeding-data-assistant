@@ -13,14 +13,14 @@ from types import SimpleNamespace
 
 import pytest
 
-import agents.analyst as an
-import agents.coordinator as co
-import analyst_tools as at
-import brapi_mcp_server as srv
-import chat_presenter as cp
-import contracts as c
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim, MeasurementMeta
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant import contracts as c
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim, MeasurementMeta
 from part2_support import SYNTHETIC_BASE, synthetic_context
 
 # (entry ID, name, plot values) per study. X: A 1, B 2, C 3, D 4, E 5, F 6 (F only here). Y: A 1, B 3, C 2, D 4, E 50, G 7 (G only here).
@@ -211,7 +211,7 @@ def test_the_analyst_loop_keeps_the_correlation_claims(tmp_path):
 
     import anyio
 
-    from llm import Budget, FakeModelClient, reply_text, reply_tools
+    from brapi_assistant.llm import Budget, FakeModelClient, reply_text, reply_tools
 
     ctx = synthetic_context(cache_dir=tmp_path / "cache", out_dir=tmp_path / "out", run_id="run_cor_loop")
     inputs = an.synthetic_inputs(ctx, "SYNTHETIC: how do the entry means of V1 in S1 correlate with those of V2 in S1?")

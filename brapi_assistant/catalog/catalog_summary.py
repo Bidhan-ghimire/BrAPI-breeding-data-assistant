@@ -36,11 +36,11 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from agents.coordinator import KnownMetadata
-from brapi_client import BrapiClient, load_settings
-from brapi_mcp_server import EXPORT_SHAPES
-from cache_store import CacheStore
-from retrieval_review import _cell as _escaped       # the same escaping the data review uses for database text
+from brapi_assistant.agents.coordinator import KnownMetadata
+from brapi_assistant.brapi_client import BrapiClient, load_settings
+from brapi_assistant.mcp.brapi_mcp_server import EXPORT_SHAPES
+from brapi_assistant.cache_store import CacheStore
+from brapi_assistant.retrieval_review import _cell as _escaped       # the same escaping the data review uses for database text
 
 __all__ = ["CatalogSummary", "summarize", "from_cache", "forget", "CACHE_SECONDS", "EXPORT_MAX_PAGES"]
 

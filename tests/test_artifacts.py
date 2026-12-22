@@ -14,9 +14,9 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-import artifacts as art
-from artifacts import ArtifactError, ArtifactRegistry
-from contracts import CollectionResult, MeasurementMeta
+from brapi_assistant import artifacts as art
+from brapi_assistant.artifacts import ArtifactError, ArtifactRegistry
+from brapi_assistant.contracts import CollectionResult, MeasurementMeta
 
 BASE = "https://synthetic.invalid/brapi/v2"
 OTHER = "https://test-server.brapi.org/brapi/v2"

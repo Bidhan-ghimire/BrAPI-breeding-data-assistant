@@ -38,13 +38,13 @@ import time
 
 import pytest
 
-import app
-import catalog_summary
-import chat_memory
-import triage
-from app_help import QUESTION_GUIDE, QUICK_START, faq_items
-from llm import FakeModelClient, ModelProviderError, reply_text, reply_tools
-from run import RunConfig
+from brapi_assistant.ui import app
+from brapi_assistant.catalog import catalog_summary
+from brapi_assistant.chat import chat_memory
+from brapi_assistant.chat import triage
+from brapi_assistant.ui.app_help import QUESTION_GUIDE, QUICK_START, faq_items
+from brapi_assistant.llm import FakeModelClient, ModelProviderError, reply_text, reply_tools
+from brapi_assistant.run import RunConfig
 from test_catalog_summary import seed_catalog
 from test_conversation import FINAL_REVIEW, WaitingJob
 from test_triage import (FLORIDA_ANSWER, REFERENCE, SOURCE, RecordingJob, chat, decision, model_factory, no_runs,  # noqa: F401
@@ -789,7 +789,7 @@ def test_an_advice_question_gets_no_yes_line(chat, no_runs, route):
 
 
 def test_a_used_up_budget_in_the_talk_call_ends_the_turn_without_a_catalog(chat, no_runs):
-    from llm import BUDGET_MESSAGE
+    from brapi_assistant.llm import BUDGET_MESSAGE
 
     model, _, factory = model_factory(reply_text(decision("out_of_scope")), ModelProviderError("quota", BUDGET_MESSAGE))
     history, state = chat.turn("I hate you", triage_model=factory)
@@ -883,7 +883,7 @@ def test_whats_your_name_after_the_first_reply_still_gets_the_name_rule(chat, no
 
 
 def test_a_catalog_answer_a_code_line_or_the_budget_line_also_count(chat, no_runs):
-    from llm import BUDGET_MESSAGE
+    from brapi_assistant.llm import BUDGET_MESSAGE
 
     seed_catalog(chat.cache, SOURCE)                                                # a catalog answer written by code
     model, _, factory = model_factory(reply_text(decision("catalog_question")), reply_text(talk_json("greeting_or_smalltalk", "Hi.")))

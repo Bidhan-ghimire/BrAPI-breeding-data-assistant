@@ -59,10 +59,10 @@ from typing import Any, Callable, Literal, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-import catalog_lists
-from app_help import QUESTION_GUIDE, QUICK_START
-from llm import DEFAULT_MAX_TOKENS, ModelProviderError, for_role
-from retrieval_review import _cell as _escaped       # the same escaping the data review uses for database text
+from brapi_assistant.catalog import catalog_lists
+from brapi_assistant.ui.app_help import QUESTION_GUIDE, QUICK_START
+from brapi_assistant.llm import DEFAULT_MAX_TOKENS, ModelProviderError, for_role
+from brapi_assistant.retrieval_review import _cell as _escaped       # the same escaping the data review uses for database text
 
 __all__ = ["Label", "PIPELINE_LABELS", "TRIAGE_MAX_TOKENS", "TRIAGE_TIMEOUT_S", "REPLY_MAX_CHARS", "front_door_prompt",
            "reference_text", "TriageDecision", "Triage", "id_like", "sort_by_rules", "is_yes", "parse_decision", "ask_model",

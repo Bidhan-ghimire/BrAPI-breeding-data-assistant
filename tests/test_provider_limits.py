@@ -10,9 +10,9 @@ import httpx
 import openai
 import pytest
 
-import chat_presenter as presenter
-import llm
-from contracts import AnalysisReport, ToolResult
+from brapi_assistant.chat import chat_presenter as presenter
+from brapi_assistant import llm
+from brapi_assistant.contracts import AnalysisReport, ToolResult
 
 
 FINAL = '{"status":"completed","payload":{"answer":5}}'

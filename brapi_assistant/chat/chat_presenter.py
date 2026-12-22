@@ -7,15 +7,15 @@ import re
 from collections import Counter, defaultdict
 from typing import Any, Callable
 
-import brapi_client
-import note_backing
-from analyst_tools import CV_OF_VALUES, MISSING_GROUP, PERCENT_MISSING
-from catalog_answers import plain_reason as catalog_plain
-from contracts import Claim
-from metadata_answers import plain_reason as metadata_plain, render_metadata_facts
-from agents.coordinator import person_words
-from agents.retriever import empty_table_note
-from run import approval_lead, carried_over_line, required_fetches, scope_needs_a_check, source_host
+from brapi_assistant import brapi_client
+from brapi_assistant.chat import note_backing
+from brapi_assistant.analysis.analyst_tools import CV_OF_VALUES, MISSING_GROUP, PERCENT_MISSING
+from brapi_assistant.catalog.catalog_answers import plain_reason as catalog_plain
+from brapi_assistant.contracts import Claim
+from brapi_assistant.catalog.metadata_answers import plain_reason as metadata_plain, render_metadata_facts
+from brapi_assistant.agents.coordinator import person_words
+from brapi_assistant.agents.retriever import empty_table_note
+from brapi_assistant.run import approval_lead, carried_over_line, required_fetches, scope_needs_a_check, source_host
 
 
 LIST_LIMIT = 30

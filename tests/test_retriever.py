@@ -16,12 +16,12 @@ from pathlib import Path
 import anyio
 import pytest
 
-import agents.retriever as rt
-import brapi_mcp_server as srv
-from cache_store import CacheIdentity, CacheStore
-from contracts import FetchApproval, RetrievalReport, ToolError, ToolResult
+from brapi_assistant.agents import retriever as rt
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.cache_store import CacheIdentity, CacheStore
+from brapi_assistant.contracts import FetchApproval, RetrievalReport, ToolError, ToolResult
 from part2_support import FIXTURE_FETCHED_AT, MALFORMED_FIXTURES, SYNTHETIC_BASE, seed_fixture
-from llm import Budget, FakeModelClient, reply_text, reply_tools, run_agent_loop
+from brapi_assistant.llm import Budget, FakeModelClient, reply_text, reply_tools, run_agent_loop
 from part2_support import synthetic_approval, synthetic_context
 
 PART2 = Path(__file__).resolve().parents[1]
@@ -382,12 +382,12 @@ def test_a_study_whose_complete_plot_list_was_fetched_counts_as_fetched(tmp_path
     assert report.status == "completed" and report.complete is True and not any("never fetched" in w for w in report.warnings)
     assert [a.kind for a in report.artifacts] == ["observation_units"] and report.study_ledger == []
     # the Full report's study table lists the plot list, not "(no studies fetched)" (review 2026-10-21)
-    import agents.coordinator as co
-    from contracts import AnalysisReport
+    from brapi_assistant.agents import coordinator as co
+    from brapi_assistant.contracts import AnalysisReport
     table = co.render_numeric_table(AnalysisReport(status="failed", claims=[]), report)           # the study table does not read claims
     rows = report.artifacts[0].row_count
     assert f"| S1 | plot list complete | {rows} | |" in table and "(no studies fetched)" not in table
-    import run as ctl
+    from brapi_assistant import run as ctl
     controller = ctl.Controller(ctl.RunConfig(question="How many plots does S1 have?", out_dir=tmp_path / "out_counts"))
     controller.retrieval = report
     assert controller.counts().distinct_studies_fetched == 1                                     # the run record counts it too
@@ -400,7 +400,7 @@ def test_a_plot_list_never_stands_in_for_planned_measurements_or_when_incomplete
     incomplete plot list. Neither may be read as complete because a plot list was fetched."""
     from types import SimpleNamespace
 
-    import brapi_mcp_server as srv
+    from brapi_assistant.mcp import brapi_mcp_server as srv
     captured, original = {}, rt.build_report
 
     def spy(agent, tools, ctx, **kwargs):

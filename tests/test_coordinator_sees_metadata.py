@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-import coordination_runtime as cr
-from agents.coordinator import NEXT_STEP_SYSTEM_PROMPT
-from contracts import AnalysisReport, MetadataFact
+from brapi_assistant.agents import coordination_runtime as cr
+from brapi_assistant.agents.coordinator import NEXT_STEP_SYSTEM_PROMPT
+from brapi_assistant.contracts import AnalysisReport, MetadataFact
 
 DESCRIPTION = "Specialty trial with 200 genotypes and 2 replications, late season drought"
 
@@ -70,7 +70,7 @@ def test_a_long_value_is_cut_at_a_space_and_marked():
 def test_claims_and_facts_both_show_and_a_report_without_facts_shows_none():
     """Review of this change (surviving mutants): an analysis with claims and facts shows both; an analysis summary without
     a metadata_facts field (a stand-in) shows an empty list, not an error."""
-    from contracts import Claim, Denominator
+    from brapi_assistant.contracts import Claim, Denominator
 
     claim = Claim(claim_id="clm_meta_001", kind="count", value=2.0, unit=None, denominator=Denominator(name="studies", n=2),
                   source_artifact_hashes=["a" * 64], transformation="rows in the complete studies table")

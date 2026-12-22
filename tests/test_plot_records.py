@@ -14,15 +14,15 @@ from types import SimpleNamespace
 
 import pytest
 
-import brapi_client as bc
-import brapi_mcp_server as srv
-import chat_presenter as cp
-import run as ctl
-from brapi_client import BrapiClientError, TransportError
-from cache_store import CacheIdentity, CacheStore
-from contracts import FetchApproval, Plan
+from brapi_assistant import brapi_client as bc
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant import run as ctl
+from brapi_assistant.brapi_client import BrapiClientError, TransportError
+from brapi_assistant.cache_store import CacheIdentity, CacheStore
+from brapi_assistant.contracts import FetchApproval, Plan
 from part2_support import SYNTHETIC_BASE, synthetic_context
-from plan_permissions import fetch_manifest
+from brapi_assistant.agents.plan_permissions import fetch_manifest
 from test_brapi_client import BASE, T0, FakeTransport, approval, make_client, ok, page_body
 
 SPB = "https://sweetpotatobase.org/brapi/v2"

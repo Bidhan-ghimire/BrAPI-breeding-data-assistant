@@ -41,11 +41,11 @@ from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from cache_store import CacheEntry, CacheIdentity, CacheStore, sha256_bytes
+from brapi_assistant.cache_store import CacheEntry, CacheIdentity, CacheStore, sha256_bytes
 from pydantic import Field
 
-from contracts import unknown_metadata  # one rule for an unknown catalog field
-from contracts import (
+from brapi_assistant.contracts import unknown_metadata  # one rule for an unknown catalog field
+from brapi_assistant.contracts import (
     CollectionResult,
     CollectionStatus,
     FetchApproval,
@@ -70,7 +70,8 @@ __all__ = [
     "ID_FIELDS",
 ]
 
-PART2_DIR = Path(__file__).resolve().parent
+# Keep settings, cached data, access notes and reports at the project root.
+PART2_DIR = Path(__file__).resolve().parents[1]
 
 Mode = Literal["offline", "live"]
 
