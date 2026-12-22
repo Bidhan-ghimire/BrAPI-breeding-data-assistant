@@ -18,7 +18,8 @@ code computes from the same saved data. It is how we measure whether the app ans
 4. Writes `results.json` and `results.md`: question, expected, got, pass or fail, model calls, tokens in and out,
    cost, seconds, and how each question ended. Tokens come from the runs' model logs and the front door's replies; cost
    uses the prices in `PRICES` in `harness.py`, by the model each reply names ("?" for a model with no price, "at least"
-   when a call had no counts; the app does not keep OpenAI's cached-input count, so its cost is an upper bound).
+   when a call had no counts). Sol estimates use Standard pricing and the default cache lifetime.
+   The app counts cache reads and writes when the API reports them.
 
 By default nothing is requested from the database: a request for anything not in the copy is refused and counted
 (`--allow-live` lets the app fetch it after the scripted approval, as it would in the chat). The model calls are real:

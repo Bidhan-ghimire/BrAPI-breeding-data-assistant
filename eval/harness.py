@@ -404,6 +404,7 @@ def compare(kind: str, expected: Any, shown: str) -> tuple[bool, str, str]:
 # $0.10). Haiku 5.5 costs 5x for a request whose prompt is over 100k tokens; the app's requests stay far below. A reply
 # from a model not listed here has no cost.
 PRICES = {
+    "gpt-6.2-sol": {"input": 2.00, "cache_write": 2.50, "cache_read": 0.10, "output": 10.00},
     "gpt-6-luna": {"input": 0.10, "cache_write": 0.125, "cache_read": 0.01, "output": 0.50},
     "claude-opus-5-5": {"input": 4.00, "cache_write": 5.00, "cache_read": 0.20, "output": 20.00},
     "claude-sonnet-5-5": {"input": 2.00, "cache_write": 2.50, "cache_read": 0.20, "output": 10.00},
@@ -419,7 +420,7 @@ def price_of(model: str | None) -> dict[str, float] | None:
 
 
 def reply_tokens(model: str | None, usage: dict[str, Any] | None, detail: dict[str, Any] | None) -> dict[str, Any] | None:
-    """One reply's counts by kind: Claude's four counts when given, else the prompt as input and the completion as output."""
+    """Split ordinary input, cache reads, cache writes and output for each priced reply."""
     if detail:
         return {"model": model, "input": detail.get("input_tokens", 0), "cache_write": detail.get("cache_creation_input_tokens", 0),
                 "cache_read": detail.get("cache_read_input_tokens", 0), "output": detail.get("output_tokens", 0)}
@@ -429,13 +430,21 @@ def reply_tokens(model: str | None, usage: dict[str, Any] | None, detail: dict[s
     return None
 
 
+def _reply_cost(reply: dict[str, Any]) -> float:
+    # Standard tier, default cache lifetime. Long-context rates apply to the full request.
+    rates = price_of(reply["model"])
+    total_input = reply["input"] + reply["cache_write"] + reply["cache_read"]
+    if rates is PRICES["gpt-6.2-sol"] and total_input > 272_000:
+        rates = {key: rate * (1.5 if key == "output" else 2) for key, rate in rates.items()}
+    return sum(reply[kind] * rates[kind] for kind in TOKEN_KINDS) / 1e6
+
+
 def tally(replies: list[dict[str, Any]], calls: int) -> dict[str, Any]:
     """The tokens and cost of one question: `replies` are the counted replies, `calls` every model call it made."""
     calls = max(calls, len(replies))              # a run with no result still logged its replies: never fewer calls than replies
     totals = {kind: sum(int(reply[kind]) for reply in replies) for kind in TOKEN_KINDS}
     unpriced = sorted({str(reply["model"]) for reply in replies if price_of(reply["model"]) is None})
-    cost = None if unpriced else round(sum(reply[kind] * price_of(reply["model"])[kind] for reply in replies
-                                           for kind in TOKEN_KINDS) / 1e6, 6)
+    cost = None if unpriced else round(sum(_reply_cost(reply) for reply in replies), 6)
     return {**totals, "calls_with_counts": len(replies), "calls_without_counts": max(0, calls - len(replies)),
             "cost_usd": cost, "unpriced_models": unpriced}
 
@@ -767,7 +776,7 @@ def _totals_lines(total: dict[str, Any] | None) -> list[str]:
         return []
     lines = [f"- Tokens: {total['input'] + total['cache_write'] + total['cache_read']:,} in (cache writes {total['cache_write']:,}, "
              f"cache reads {total['cache_read']:,}), {total['output']:,} out (thinking included); cost: {cost_cell(total)} US dollars "
-             "at the prices in eval/harness.py PRICES (the app does not keep OpenAI's cached-input count, so its cost is an upper bound)."]
+             "at the standard rates in eval/harness.py PRICES, using cache counts when reported."]
     if total["calls_without_counts"]:
         lines.append(f"- Model calls without token counts (a provider error or a timeout): {total['calls_without_counts']}.")
     if total["unpriced_models"]:
