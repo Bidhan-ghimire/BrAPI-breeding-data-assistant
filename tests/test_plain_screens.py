@@ -4,7 +4,7 @@ tests/test_plain_screens.py — every approval, review and question screen start
 What these tests prove, in plain words:
 * The first line is one plain sentence, written by code from the request or from the hash-checked tables:
   no technical words, no markdown, and its counts match the request (studies, traits, tables, rows).
-* Every fact the screen showed before is still below it: source, allowed data, limits, IDs and row counts.
+* The full screens keep the source, allowed data, limits, IDs and row counts alongside the concise chat.
 * "APPROVAL NEEDED" still appears exactly once on each approval screen.
 * The four question prompts speak as "I" instead of naming the planner, coordinator, retriever or analyst.
 Synthetic objects only: no model and no network.
@@ -68,19 +68,27 @@ def data_request(*, observations: bool = True, units: bool = False, studies: int
      "This question needs only public catalog records of studies and traits from plain-test.invalid, no measurements. "
      "Nothing is requested until you approve."),
 ])
-def test_the_chat_approval_screen_starts_plain_and_keeps_every_fact(request_kind, lead):
+def test_the_chat_and_the_report_keep_every_approval_fact(request_kind, lead, monkeypatch, tmp_path):
+    monkeypatch.setenv("BRAPI_BASE_URL", BASE)
     plan, manifest = data_request(**request_kind)
-    view = SimpleNamespace(plan=plan, manifest=manifest, metadata=None, config=SimpleNamespace(question=plan.question, max_fetches=5),
-                           budget=SimpleNamespace(max_model_calls=30), catalog_fetched_at="2026-09-29T12:00:00+00:00", catalog_setup=None)
-    shown = cp.approval_summary(view)
-    assert plain_first_line(shown) == lead
-    for fact in ("**Review this plan before approving**", f"Source: {BASE}.", "previously cached; fetched 2026-09-29T12:00:00+00:00",
-                 "Allowed data: " + ", ".join(manifest.endpoint_families) + ".",
-                 f"Limits: 20 HTTP attempts, {manifest.max_observation_studies} observation studies, 5 data fetch calls, and 30 model calls.",
-                 "does not accept the eventual answer"):
-        assert fact in shown
+    controller = ctl.Controller(ctl.RunConfig(question=plan.question, max_fetches=5, out_dir=tmp_path / "out"))
+    controller.plan, controller.manifest = plan, manifest
+    controller.catalog_fetched_at = "2026-09-29T12:00:00+00:00"
+    shown = cp.approval_summary(controller)
+    assert "plain-test.invalid" in shown and "Review this plan before approving" in shown
+    assert "HTTP attempts" not in shown and "Full report" in shown and "read-only" in shown
+    assert ("plot list" in shown) == bool(request_kind.get("units"))
+    if not manifest.observation_study_ids:
+        assert "no measurements" in shown
+    job = SimpleNamespace(controller=controller, answer_shown=False)
+    state = app.update_report({}, job, ("prompt", "approve / edit / cancel: "), False)
+    report = app.full_report(state)
+    assert lead in report and plain_first_line(controller.approval_screen()) == lead
+    for fact in (BASE, "cached copy fetched 2026-09-29T12:00:00+00:00", ", ".join(manifest.endpoint_families),
+                 "20 HTTP attempts", f"{manifest.max_observation_studies} distinct studies", "5 fetch tool calls", "30 model calls"):
+        assert fact in report
     for study_id in manifest.observation_study_ids:
-        assert f"| {study_id} |" in shown
+        assert f"study {study_id}" in shown and study_id in report
 
 
 def test_the_full_approval_screen_starts_plain_and_keeps_every_fact(tmp_path, monkeypatch):
@@ -110,7 +118,8 @@ def test_the_catalog_setup_screen_starts_plain_and_keeps_every_fact(tmp_path, mo
                  "does not grant approval for the later question", "public-data cache"):
         assert fact in screen
     content, finished = app.render(SimpleNamespace(controller=controller), ("prompt", ctl.CATALOG_PROMPT))
-    assert content.startswith(screen) and "Reply **approve** to prepare these catalogs" in content and not finished
+    assert content.startswith(plain_first_line(screen)) and "Reply **approve** to prepare these catalogs" in content and not finished
+    assert "CATALOG SETUP" not in content and "separate approval" in content and "Full report" in content
     assert not (tmp_path / "out").exists()
 
 
