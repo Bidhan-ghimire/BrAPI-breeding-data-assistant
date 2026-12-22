@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from brapi_client import PART2_DIR
+from brapi_assistant.brapi_client import PART2_DIR
 
 __all__ = ["ACCESS_NOTES_PATH", "access_notes_review_date"]
 

@@ -15,11 +15,11 @@ import json
 
 import anyio
 
-import agents.analyst as an
-import brapi_mcp_server as srv
-import llm
-from contracts import MeasurementMeta
-from llm import Budget, FakeModelClient, reply_text, reply_tools
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant import llm
+from brapi_assistant.contracts import MeasurementMeta
+from brapi_assistant.llm import Budget, FakeModelClient, reply_text, reply_tools
 from part2_support import synthetic_context
 
 RUN = "run_nudge"

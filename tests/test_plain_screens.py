@@ -17,13 +17,13 @@ from types import SimpleNamespace
 
 import pytest
 
-import app
-import chat_presenter as cp
-import run as ctl
-from artifacts import ArtifactRegistry
-from contracts import FetchManifest, MeasurementMeta, Plan, PlanStep, ResolvedScope, RetrievalReport
-from coordination_runtime import NEXT_STEP_PROMPT
-from retrieval_review import review_snapshot
+from brapi_assistant.ui import app
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant import run as ctl
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import FetchManifest, MeasurementMeta, Plan, PlanStep, ResolvedScope, RetrievalReport
+from brapi_assistant.agents.coordination_runtime import NEXT_STEP_PROMPT
+from brapi_assistant.retrieval_review import review_snapshot
 
 BASE = "https://plain-test.invalid/brapi/v2"
 TECHNICAL = re.compile(r"HTTP|manifest|sha256|endpoint|observationvariables|observationunits|BrAPI|APPROVAL|CATALOG|[*#|=`_]")

@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import chat_presenter as cp
-from contracts import AnalysisReport, Claim, Exclusion, Plan, PlanStep, ResolvedScope, Statistic
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.contracts import AnalysisReport, Claim, Exclusion, Plan, PlanStep, ResolvedScope, Statistic
 
 
 def make_view(question="In synthetic study T4501, what is the pooled mean of wilt reaction?", *, statistic="mean", caveats=None):

@@ -17,12 +17,12 @@ from types import SimpleNamespace
 import anyio
 import pytest
 
-import agents.analyst as an
-import analyst_tools as at
-import brapi_mcp_server as srv
-import chat_presenter as cp
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim, MeasurementMeta, ToolResult
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim, MeasurementMeta, ToolResult
 from part2_support import SYNTHETIC_BASE, synthetic_context
 
 ENTRIES = [f"E{i}" for i in range(8)]

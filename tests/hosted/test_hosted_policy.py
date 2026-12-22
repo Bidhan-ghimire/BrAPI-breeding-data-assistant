@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-import access_policy
+from brapi_assistant import access_policy
 from synthetic_support import hosted_config
 
 

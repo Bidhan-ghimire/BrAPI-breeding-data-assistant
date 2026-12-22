@@ -389,10 +389,10 @@ def test_the_lines_the_app_writes_back_nothing(tmp_path):
     instead of quietly backing a model-named ID again."""
     from types import SimpleNamespace
 
-    import agents.analyst as an
+    from brapi_assistant.agents import analyst as an
     import test_retriever as tr
-    from contracts import AgentResult
-    from llm import Budget, FakeModelClient, reply_text, reply_tools
+    from brapi_assistant.contracts import AgentResult
+    from brapi_assistant.llm import Budget, FakeModelClient, reply_text, reply_tools
 
     def payload_model(payload):
         return FakeModelClient([reply_tools([("get_observation_units", json.dumps({"study_db_id": "S1"}))]),
@@ -435,7 +435,7 @@ def test_an_endless_number_backs_nothing(tmp_path):
 def test_the_apps_copy_reads_the_model_error_spellings_the_grader_reads():
     """Saved answers are rendered again by the app's copy (note_backing), so it reads every spelling the grader reads, the
     next-step call's old one ("supervisor: supervisor error", runs saved before 2026-10-26) included."""
-    import note_backing
+    from brapi_assistant.chat import note_backing
 
     assert note_backing._MODEL_ERRORS == bench._MODEL_ERRORS
     assert any(spelling.startswith("supervisor: supervisor error ") for spelling in note_backing._MODEL_ERRORS)

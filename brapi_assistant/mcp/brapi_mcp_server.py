@@ -19,11 +19,11 @@ from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from artifacts import ArtifactError, ArtifactRegistry, cell_text
-from brapi_client import PART2_DIR, BrapiClient, BrapiClientError, Settings, load_settings, reads_plot_records
-from cache_store import CacheStore
-from contracts import unknown_metadata  # one rule for an unknown catalog field
-from contracts import (
+from brapi_assistant.artifacts import ArtifactError, ArtifactRegistry, cell_text
+from brapi_assistant.brapi_client import PART2_DIR, BrapiClient, BrapiClientError, Settings, load_settings, reads_plot_records
+from brapi_assistant.cache_store import CacheStore
+from brapi_assistant.contracts import unknown_metadata  # one rule for an unknown catalog field
+from brapi_assistant.contracts import (
     CollectionResult,
     FetchApproval,
     IdStr,

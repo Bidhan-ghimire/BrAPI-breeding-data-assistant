@@ -18,8 +18,8 @@ if os.environ.get("SPACE_ID"):
     os.environ["PART2_IGNORE_DOTENV"] = "true"
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "false")
 
-import app
-from run import PART2_DIR, RunConfig
+from brapi_assistant.ui import app
+from brapi_assistant.run import PART2_DIR, RunConfig
 
 __all__ = ["space_config", "space_preflight", "space_launch_options", "build_demo", "demo", "main"]
 

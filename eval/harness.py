@@ -60,12 +60,12 @@ REPO = Path(__file__).resolve().parent.parent
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-import app  # noqa: E402
-import brapi_client  # noqa: E402
-import llm  # noqa: E402
-from brapi_client import BrapiClient, TransportError, load_settings  # noqa: E402
-from cache_store import CacheStore  # noqa: E402
-from run import (ANALYST_PROMPT, CATALOG_PROMPT, CLARIFY_PROMPT, DATA_REVIEW_PROMPT, RETRIEVER_PROMPT,  # noqa: E402
+from brapi_assistant.ui import app  # noqa: E402
+from brapi_assistant import brapi_client  # noqa: E402
+from brapi_assistant import llm  # noqa: E402
+from brapi_assistant.brapi_client import BrapiClient, TransportError, load_settings  # noqa: E402
+from brapi_assistant.cache_store import CacheStore  # noqa: E402
+from brapi_assistant.run import (ANALYST_PROMPT, CATALOG_PROMPT, CLARIFY_PROMPT, DATA_REVIEW_PROMPT, RETRIEVER_PROMPT,  # noqa: E402
                  NEXT_STEP_PROMPT, RunConfig, RunResult)
 
 QUESTIONS = Path(__file__).resolve().parent / "questions.json"

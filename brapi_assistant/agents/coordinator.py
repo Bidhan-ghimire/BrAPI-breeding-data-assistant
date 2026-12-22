@@ -42,9 +42,9 @@ from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from artifacts import ArtifactRegistry
-from contracts import unknown_metadata  # one rule for an unknown catalog field
-from contracts import (
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import unknown_metadata  # one rule for an unknown catalog field
+from brapi_assistant.contracts import (
     DEFAULT_PLAN_STEPS,
     AgentResult,
     AnalysisReport,
@@ -57,9 +57,9 @@ from contracts import (
     Statistic,
     StudyFilters,
 )
-from brapi_client import reads_plot_records
-from llm import Budget, ModelClient, run_agent_loop
-from plan_permissions import fetch_manifest
+from brapi_assistant.brapi_client import reads_plot_records
+from brapi_assistant.llm import Budget, ModelClient, run_agent_loop
+from brapi_assistant.agents.plan_permissions import fetch_manifest
 
 __all__ = [
     "KnownStudy", "KnownVariable", "KnownMetadata", "Candidates", "find_candidates", "PlanDraft", "CoordinatorResult",

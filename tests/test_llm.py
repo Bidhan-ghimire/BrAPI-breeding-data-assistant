@@ -11,9 +11,9 @@ from pathlib import Path
 import anyio
 import pytest
 
-import llm
-from contracts import AgentResult, ToolError, ToolResult, Usage
-from llm import Budget, FakeModelClient, LlmConfigError, LlmSettings, ModelProviderError, reply_text, reply_tools
+from brapi_assistant import llm
+from brapi_assistant.contracts import AgentResult, ToolError, ToolResult, Usage
+from brapi_assistant.llm import Budget, FakeModelClient, LlmConfigError, LlmSettings, ModelProviderError, reply_text, reply_tools
 
 PART2 = Path(__file__).resolve().parents[1]
 
@@ -440,7 +440,7 @@ def test_payload_with_authority_keys_or_nan_is_rejected(tmp_path):
 
 
 def test_tool_transport_failures_end_the_run_without_leaking_internals(tmp_path):
-    from mcp_bridge import BridgeTimeout
+    from brapi_assistant.mcp.mcp_bridge import BridgeTimeout
 
     model = FakeModelClient([reply_tools([("add", '{"a": 1, "b": 1}')]), reply_text(FINAL)])
     result = run_loop(model, RecordingTools(fail_with=BridgeTimeout("timeout calling 'add'")), tmp_path)

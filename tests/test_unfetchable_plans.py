@@ -19,9 +19,9 @@ from datetime import datetime, timezone
 import pytest
 from pydantic import ValidationError
 
-import agents.coordinator as co
-import run as ctl
-from contracts import Plan, PlanStep, ResolvedScope
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant import run as ctl
+from brapi_assistant.contracts import Plan, PlanStep, ResolvedScope
 from part2_support import part2_config
 
 BASE = "https://live.invalid/brapi/v2"

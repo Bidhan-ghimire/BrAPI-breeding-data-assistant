@@ -9,10 +9,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import run as ctl
-from agents.coordinator import CoordinatorResult, KnownMetadata, KnownStudy
-from brapi_client import Settings, TransportError, TransportResponse
-from contracts import Claim, Plan, PlanStep, ResolvedScope
+from brapi_assistant import run as ctl
+from brapi_assistant.agents.coordinator import CoordinatorResult, KnownMetadata, KnownStudy
+from brapi_assistant.brapi_client import Settings, TransportError, TransportResponse
+from brapi_assistant.contracts import Claim, Plan, PlanStep, ResolvedScope
 from part2_support import SYNTHETIC_BASE, async_returning, part2_config, part2_runtime, synthetic_context, synthetic_models
 
 
@@ -89,7 +89,7 @@ def test_preflight_counts_required_unit_rosters_and_leaves_catalogs_alone():
 
 @pytest.fixture
 def live(tmp_path, monkeypatch):
-    import brapi_client
+    from brapi_assistant import brapi_client
     from part2_support import load_fixture
 
     monkeypatch.setattr(ctl, "load_settings", lambda: Settings(base_url=BASE, mode="live", cache_dir=tmp_path / "cache"))
@@ -192,8 +192,8 @@ def test_controller_blocks_analysis_when_model_omits_requested_study(tmp_path, m
 
 
 def test_count_only_answer_lists_ids_with_names_from_its_fingerprinted_table(tmp_path):
-    import analyst_tools as at
-    import brapi_mcp_server as srv
+    from brapi_assistant.analysis import analyst_tools as at
+    from brapi_assistant.mcp import brapi_mcp_server as srv
 
     ctx = synthetic_context(cache_dir=tmp_path / "cache", out_dir=tmp_path / "out", run_id="run_mvp_ids")
     artifact = srv.dispatch(ctx, "export_metadata", {"entity": "studies"}).artifact_ids[0]
@@ -287,7 +287,7 @@ def test_bootstrap_failure_keeps_approval_and_attempt_evidence_and_never_calls_m
 
 
 def catalog_result_fields():
-    from contracts import FetchManifest, RequestRecord, RunCounts
+    from brapi_assistant.contracts import FetchManifest, RequestRecord, RunCounts
 
     now = datetime.now(timezone.utc)
     manifest = FetchManifest(run_id="run_catalogcontract_catalog", base_url=BASE, origin="live",

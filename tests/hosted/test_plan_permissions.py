@@ -10,13 +10,13 @@ from datetime import datetime, timedelta, timezone
 import anyio
 import pytest
 
-import brapi_mcp_server as srv
-from brapi_client import Settings, TransportResponse
-from contracts import FetchApproval, Plan
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.brapi_client import Settings, TransportResponse
+from brapi_assistant.contracts import FetchApproval, Plan
 from synthetic_support import load_fixture
-from breeding_mcp_server import BreedingMcpService
-from mcp_bridge import McpTools
-from plan_permissions import endpoint_families_for_plan
+from brapi_assistant.mcp.breeding_mcp_server import BreedingMcpService
+from brapi_assistant.mcp.mcp_bridge import McpTools
+from brapi_assistant.agents.plan_permissions import endpoint_families_for_plan
 
 
 BASE = "https://plan-permissions-test.invalid/brapi/v2"

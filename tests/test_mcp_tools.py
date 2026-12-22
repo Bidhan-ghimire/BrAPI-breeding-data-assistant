@@ -12,11 +12,11 @@ import json
 
 import pytest
 
-import brapi_mcp_server as srv
-from artifacts import ArtifactRegistry
-from brapi_client import BrapiClient, Settings
-from cache_store import CacheStore
-from contracts import ToolResult
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.brapi_client import BrapiClient, Settings
+from brapi_assistant.cache_store import CacheStore
+from brapi_assistant.contracts import ToolResult
 from part2_support import MALFORMED_FIXTURES, SYNTHETIC_BASE, seed_fixture
 from part2_support import synthetic_context
 

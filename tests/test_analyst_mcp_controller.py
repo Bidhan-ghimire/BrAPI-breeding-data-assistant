@@ -9,13 +9,13 @@ import json
 import pytest
 from mcp import ClientSession
 
-import agents.analyst as an
-import run as ctl
-from agents.coordinator import CoordinatorResult
-from contracts import Plan, PlanStep, ResolvedScope, RunResult
+from brapi_assistant.agents import analyst as an
+from brapi_assistant import run as ctl
+from brapi_assistant.agents.coordinator import CoordinatorResult
+from brapi_assistant.contracts import Plan, PlanStep, ResolvedScope, RunResult
 from part2_support import SYNTHETIC_BASE
-from llm import FakeModelClient, reply_text, reply_tools
-from mcp_bridge import BridgeError, McpTools
+from brapi_assistant.llm import FakeModelClient, reply_text, reply_tools
+from brapi_assistant.mcp.mcp_bridge import BridgeError, McpTools
 from part2_support import part2_config, part2_runtime, synthetic_models
 
 

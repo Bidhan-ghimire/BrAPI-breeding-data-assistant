@@ -16,10 +16,10 @@ from pathlib import Path
 import anyio
 import pytest
 
-import analyst_tools as at
-import brapi_mcp_server as srv
-from artifacts import ArtifactRegistry
-from contracts import Claim, MeasurementMeta
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import Claim, MeasurementMeta
 from part2_support import SYNTHETIC_BASE
 from part2_support import synthetic_context
 
@@ -303,7 +303,7 @@ def test_paths_and_unknown_handles_are_refused(registry, bad, code):
 
 
 def test_module_makes_no_forbidden_calls():
-    source = (PART2 / "analyst_tools.py").read_text(encoding="utf-8")
+    source = Path(at.__file__).read_text(encoding="utf-8")
     body = source.split('"""', 2)[2]                                   # skip the module docstring, which names the rules
     for token in ("eval(", "exec(", "subprocess", "os.system", "requests", "urllib", "httpx", "socket", "openai", "open(", "Path("):
         assert token not in body, token

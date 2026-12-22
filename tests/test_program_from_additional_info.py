@@ -8,12 +8,12 @@ from datetime import datetime, timezone
 
 import pytest
 
-import agents.coordinator as co
-import analyst_tools as at
-import brapi_mcp_server as srv
-import catalog_lists
-import catalog_summary
-from artifacts import ArtifactRegistry
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.catalog import catalog_lists
+from brapi_assistant.catalog import catalog_summary
+from brapi_assistant.artifacts import ArtifactRegistry
 from part2_support import SYNTHETIC_BASE
 from test_missing_metadata import assemble, proposed
 from test_catalog_lists import TABLES as LIST_TABLES
@@ -205,8 +205,8 @@ def test_the_offline_catalog_filter_reads_the_same_program():
     """brapi_client: a study search by program on the cached catalog (offline) compared the empty standard field and kept none."""
     from types import SimpleNamespace
 
-    import brapi_client
-    from contracts import CollectionResult
+    from brapi_assistant import brapi_client
+    from brapi_assistant.contracts import CollectionResult
     records = [{"studyDbId": f"S{i}", "studyName": f"SYNTHETIC trial {i}", "additionalInfo": {"programDbId": p, "programName": n}}
                for i, (p, n) in enumerate(SPB, 1)]
     records += [{"studyDbId": "S5", "programDbId": "5017"},                                       # the standard field, as other servers
@@ -248,7 +248,7 @@ def test_a_junk_standard_program_is_replaced_by_additional_info():
 
 def test_a_json_number_is_a_program_id():
     """Review 2, SHOULD-FIX 3: {"programDbId": 5017} was kept by the offline filter on base and dropped by the change."""
-    import brapi_client
+    from brapi_assistant import brapi_client
     assert not at.unknown_metadata(5017) and at.unknown_metadata(None) and at.unknown_metadata([]) and at.unknown_metadata({})
     assert brapi_client._study_program({"studyDbId": "S8", "programDbId": 5017}) == 5017
     assert brapi_client._study_program({"studyDbId": "S9", "programName": "Alpha", "additionalInfo": {"programDbId": "5017"}}) is None
@@ -305,7 +305,7 @@ def test_other_catalog_columns_keep_their_rule(tmp_path):
 
 def test_the_study_facts_say_where_the_program_came_from():
     """Review 2, SHOULD-FIX 5: a study's facts showed "Program ID: 5017" with no word of where it came from."""
-    import metadata_answers
+    from brapi_assistant.catalog import metadata_answers
     assert metadata_answers.STUDY_FIELDS["programSource"] == "Program source"
     assert "programSource" in srv.EXPORT_SHAPES["studies"][1]
 

@@ -6,8 +6,8 @@ import json
 from typing import Any
 from urllib.parse import urlsplit
 
-from artifacts import ArtifactError
-from contracts import ArtifactManifest, Plan, RetrievalReport
+from brapi_assistant.artifacts import ArtifactError
+from brapi_assistant.contracts import ArtifactManifest, Plan, RetrievalReport
 
 
 def _cell(value: Any, limit: int = 180) -> str:

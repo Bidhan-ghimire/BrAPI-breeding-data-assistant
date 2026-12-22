@@ -17,12 +17,12 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from agents.coordinator import person_words
-from analyst_tools import ANALYSIS_TARGET, ANALYST_TOOL_NAMES, ANALYST_TOOLS, AnalystTools
-from brapi_client import PART2_DIR
-from brapi_mcp_server import ToolContext, dispatch
-from contracts import AgentResult, AnalysisReport, Claim, Exclusion, TerminalStatus, ToolError, ToolResult
-from llm import REPEAT_ENDED, Budget, FakeModelClient, ModelClient, ToolInterface, reply_text, reply_tools, run_agent_loop
+from brapi_assistant.agents.coordinator import person_words
+from brapi_assistant.analysis.analyst_tools import ANALYSIS_TARGET, ANALYST_TOOL_NAMES, ANALYST_TOOLS, AnalystTools
+from brapi_assistant.brapi_client import PART2_DIR
+from brapi_assistant.mcp.brapi_mcp_server import ToolContext, dispatch
+from brapi_assistant.contracts import AgentResult, AnalysisReport, Claim, Exclusion, TerminalStatus, ToolError, ToolResult
+from brapi_assistant.llm import REPEAT_ENDED, Budget, FakeModelClient, ModelClient, ToolInterface, reply_text, reply_tools, run_agent_loop
 
 __all__ = [
     "ANALYST_SYSTEM_PROMPT", "NO_CLAIM_NUDGE", "AnalysisInput", "AnalystPayload", "GuardedAnalystTools", "run_analyst", "build_report",

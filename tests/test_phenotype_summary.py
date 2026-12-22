@@ -13,13 +13,13 @@ from types import SimpleNamespace
 
 import pytest
 
-import agents.analyst as an
-import agents.coordinator as co
-import analyst_tools as at
-import brapi_mcp_server as srv
-import chat_presenter as cp
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim, MeasurementMeta
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim, MeasurementMeta
 from part2_support import SYNTHETIC_BASE, synthetic_context
 
 CV_FOUR = 43.508667127669376          # values 10, 14, 20, 28: mean 18, sample SD 7.831560082980487
@@ -456,7 +456,7 @@ def test_a_mean_only_answer_adds_no_unrequested_cv_or_percent_missing_note(tmp_p
 def test_the_coordinators_view_keeps_the_cv_and_percent_missing_when_there_is_room(registry):
     """The CV and percent missing come after the other calls' headline claims in the coordinator's 20-claim view
     (test_anova_trial: test_mixed_calls_keep_each_trials_mean_squares_in_view); alone they are in view."""
-    import coordination_runtime as cr
+    from brapi_assistant.agents import coordination_runtime as cr
     r = summary(registry, measurements(registry, FOUR), roster_artifact_id=plot_list(registry, ["P1", "P2", "P3", "P4", "P5"]))
     shown = cr._view_claims(claims(r), set())
     last = [k.transformation for k in shown][-2:]
@@ -478,7 +478,7 @@ def test_the_cv_and_percent_missing_stay_in_view_beside_an_anova_call(registry):
     """The review of item 15, SHOULD-FIX 5: after all the calls' turns, one anova_trial call (more than 20 claims) and one
     numeric_summary with its plot list left the CV and percent missing out of the coordinator's 20 claims. They take the fifth
     turn now, after each call's first four claims (Bidhan's (22): the small view fix)."""
-    import coordination_runtime as cr
+    from brapi_assistant.agents import coordination_runtime as cr
     from test_anova_trial import RICE, anova, plots, save
 
     table = save(registry, plots(RICE))

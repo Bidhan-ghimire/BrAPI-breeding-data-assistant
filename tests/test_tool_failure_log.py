@@ -8,7 +8,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 
-import brapi_mcp_server as srv
+from brapi_assistant.mcp import brapi_mcp_server as srv
 from part2_support import synthetic_context
 
 

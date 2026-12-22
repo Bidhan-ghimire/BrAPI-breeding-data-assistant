@@ -25,11 +25,11 @@ from pathlib import Path
 
 import pytest
 
-import app
-import run as ctl
-from brapi_client import TransportResponse
-from cache_store import CacheStore
-from llm import FakeModelClient, reply_text
+from brapi_assistant.ui import app
+from brapi_assistant import run as ctl
+from brapi_assistant.brapi_client import TransportResponse
+from brapi_assistant.cache_store import CacheStore
+from brapi_assistant.llm import FakeModelClient, reply_text
 from part2_support import load_fixture, seed_fixture
 from part2_support import part2_runtime, synthetic_models, synthetic_plan_draft
 
@@ -61,7 +61,7 @@ class FakeLiveServer:
 @pytest.fixture
 def live(tmp_path, monkeypatch):
     """Live settings for this test only, the catalogs cached, a fake server, and factories the app uses."""
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
 
     monkeypatch.setenv("BRAPI_MODE", "live")
     monkeypatch.setenv("BRAPI_BASE_URL", LIVE_BASE)
@@ -238,7 +238,7 @@ def test_the_coordinators_own_question_counts_toward_the_same_cap(live):
 def test_the_coordinator_may_ask_only_while_answers_are_left(answers, offered):
     from types import SimpleNamespace
 
-    from coordination_runtime import _allowed
+    from brapi_assistant.agents.coordination_runtime import _allowed
 
     c = SimpleNamespace(plan=SimpleNamespace(status="ready"), retrieval=None, delegation={"plan_revisions": 0},
                         clarification_answers=answers, next_step_answers=0, config=SimpleNamespace(max_clarification_rounds=3))

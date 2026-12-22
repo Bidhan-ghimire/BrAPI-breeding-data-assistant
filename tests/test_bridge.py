@@ -16,9 +16,9 @@ import anyio
 import pytest
 from mcp import types
 
-import brapi_mcp_server as srv
-import mcp_bridge as mb
-from mcp_bridge import BridgeClosed, BridgeError, BridgeTimeout, McpTools, decode_call_result, to_model_tools
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.mcp import mcp_bridge as mb
+from brapi_assistant.mcp.mcp_bridge import BridgeClosed, BridgeError, BridgeTimeout, McpTools, decode_call_result, to_model_tools
 from part2_support import synthetic_context
 
 PART2 = Path(__file__).resolve().parents[1]

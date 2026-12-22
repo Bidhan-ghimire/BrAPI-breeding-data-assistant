@@ -31,17 +31,17 @@ import threading
 from typing import Any, Callable, Iterator, Mapping
 from urllib.parse import urlsplit
 
-import catalog_lists
-import catalog_summary
-import chat_memory
-import conversation
-import triage
-from app_style import CSS, HERO_HTML, build_theme
-from app_help import QUICK_START, QUESTION_GUIDE, faq_items
-from chat_presenter import answer_summary, approval_summary
-from brapi_client import load_settings
-from llm import ModelProviderError, ProviderConfigError
-from run import (ANALYST_PROMPT, CLARIFY_PROMPT, CATALOG_PROMPT, CATALOG_SETUP_QUESTION, DATA_REVIEW_PROMPT, RETRIEVER_PROMPT, NEXT_STEP_PROMPT,
+from brapi_assistant.catalog import catalog_lists
+from brapi_assistant.catalog import catalog_summary
+from brapi_assistant.chat import chat_memory
+from brapi_assistant.chat import conversation
+from brapi_assistant.chat import triage
+from brapi_assistant.ui.app_style import CSS, HERO_HTML, build_theme
+from brapi_assistant.ui.app_help import QUICK_START, QUESTION_GUIDE, faq_items
+from brapi_assistant.chat.chat_presenter import answer_summary, approval_summary
+from brapi_assistant.brapi_client import load_settings
+from brapi_assistant.llm import ModelProviderError, ProviderConfigError
+from brapi_assistant.run import (ANALYST_PROMPT, CLARIFY_PROMPT, CATALOG_PROMPT, CATALOG_SETUP_QUESTION, DATA_REVIEW_PROMPT, RETRIEVER_PROMPT, NEXT_STEP_PROMPT,
                  Controller, Models, RunConfig, analyst_questions, source_host, standing_review_date)
 
 __all__ = ["Job", "live_config", "live_preflight", "respond", "render", "build_ui", "REPLY_TIMEOUT_S", "locked", "after_step",
@@ -208,7 +208,7 @@ def default_models() -> Models:
 
 def default_triage_model():
     """The configured model for the front door's one call. Built only for a message that does not go straight to a run."""
-    from llm import load_llm_settings, make_model_client
+    from brapi_assistant.llm import load_llm_settings, make_model_client
 
     return make_model_client(load_llm_settings())
 
@@ -221,7 +221,7 @@ def live_preflight(question: str, make_config: Callable[[str], RunConfig] = live
         return ["App settings are invalid. Check APP_MAX_HTTP_ATTEMPTS, APP_READ_TIMEOUT, APP_CATALOG_STANDING_APPROVAL, "
                 "APP_CATALOG_MAX_AGE_HOURS and the BrAPI settings."]
     try:
-        from llm import is_loopback, load_llm_settings
+        from brapi_assistant.llm import is_loopback, load_llm_settings
 
         settings = load_llm_settings()
         if not settings.model:

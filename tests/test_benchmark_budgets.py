@@ -17,11 +17,11 @@ from pathlib import Path
 
 import pytest
 
-import agents.coordinator as co
-import app
-import brapi_mcp_server as srv
-import contracts as c
-import run as ctl
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.ui import app
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant import contracts as c
+from brapi_assistant import run as ctl
 from part2_support import SYNTHETIC_BASE, synthetic_context, synthetic_plan_draft
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "eval"))
@@ -230,7 +230,7 @@ def test_main_runs_every_question_with_the_budgets_and_writes_them_down(tmp_path
 def test_draft_plan_hands_its_limit_to_the_plan_check(tmp_path):
     import json
 
-    from llm import Budget, FakeModelClient, reply_text
+    from brapi_assistant.llm import Budget, FakeModelClient, reply_text
 
     draft = synthetic_plan_draft("S1", "V1")
     draft["steps"] += [{"step_id": f"step_{n}", "agent": "analyst", "action": "table_info", "depends_on": ["step_1"]} for n in range(5, 15)]

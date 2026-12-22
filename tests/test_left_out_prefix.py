@@ -20,13 +20,13 @@ from types import SimpleNamespace
 import anyio
 import pytest
 
-import agents.analyst as an
-import agents.coordinator as co
-import analyst_tools as at
-import brapi_mcp_server as srv
-import chat_presenter as cp
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim, MeasurementMeta, ToolResult
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim, MeasurementMeta, ToolResult
 from part2_support import SYNTHETIC_BASE, synthetic_context
 
 ENTRIES = [f"E{i}" for i in range(8)]
@@ -305,7 +305,7 @@ def test_on_a_plot_record_server_the_planner_is_told_to_skip_the_plot_lists(tmp_
     """Coach 2026-10-23 11:50 UTC: the recipe line stays for the other servers (test_the_recipes_fetch_and_pass_the_plot_lists keeps
     its assertion); on a server whose plot records are read, get_observations already keeps the entries without a value
     (manifest.entries_without_value), so the planner's message says to skip those plot lists: one fetch per study saved."""
-    from llm import Budget, FakeModelClient, reply_text
+    from brapi_assistant.llm import Budget, FakeModelClient, reply_text
     question = "Compare dry matter between 4614 and 4608 for all entries except Beauregard and Tanzania."
     on = co._user_message(question, None, [], base_url="https://sweetpotatobase.org/brapi/v2")
     off = co._user_message(question, None, [], base_url="https://synthetic.invalid/brapi/v2")   # unlisted (cassavabase.org is listed)

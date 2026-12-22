@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-import app
-import run as ctl
-from llm import FakeModelClient, reply_text
+from brapi_assistant.ui import app
+from brapi_assistant import run as ctl
+from brapi_assistant.llm import FakeModelClient, reply_text
 from part2_support import SYNTHETIC_BASE, part2_config, part2_runtime, synthetic_models, synthetic_plan_draft
 
 

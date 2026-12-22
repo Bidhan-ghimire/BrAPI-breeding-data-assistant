@@ -13,13 +13,13 @@ from types import SimpleNamespace
 
 import pytest
 
-import agents.analyst as an
-import agents.coordinator as co
-import analyst_tools as at
-import brapi_mcp_server as srv
-import chat_presenter as cp
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim, MeasurementMeta
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim, MeasurementMeta
 from part2_support import SYNTHETIC_BASE, synthetic_context
 
 # study, entry ID, entry name, plot values.
@@ -219,7 +219,7 @@ def test_the_analyst_loop_keeps_the_threshold_claims(tmp_path):
 
     import anyio
 
-    from llm import Budget, FakeModelClient, reply_text, reply_tools
+    from brapi_assistant.llm import Budget, FakeModelClient, reply_text, reply_tools
 
     ctx = synthetic_context(cache_dir=tmp_path / "cache", out_dir=tmp_path / "out", run_id="run_threshold_loop")
     inputs = an.synthetic_inputs(ctx, "SYNTHETIC: how many clones had a mean of V1 above 0 in S1?")
@@ -300,14 +300,14 @@ def test_an_entry_with_two_names_keeps_the_whole_threshold_line(tmp_path):
 def test_a_threshold_written_as_text_works_because_plan_steps_carry_no_floats(registry):
     from pydantic import TypeAdapter, ValidationError
 
-    import contracts as c
+    from brapi_assistant import contracts as c
 
     with pytest.raises(ValidationError):
         TypeAdapter(c.PlanInputValue).validate_python(12.5)
     assert TypeAdapter(c.PlanInputValue).validate_python("12.5") == "12.5"
     r = count(registry, save(registry), count="entries", op="above", threshold="12.5", exclude=["Ref", "Chk"])
     assert r.ok and result(r)[:2] == (2, 4) and result(r)[3] == 12.5
-    import agents.coordinator as co
+    from brapi_assistant.agents import coordinator as co
     assert 'threshold="12.5"' in co.COORDINATOR_SYSTEM_PROMPT and "threshold=12.5" not in co.COORDINATOR_SYSTEM_PROMPT
 
 

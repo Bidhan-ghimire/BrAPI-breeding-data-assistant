@@ -15,10 +15,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import brapi_mcp_server as srv
-import coordination_runtime as cr
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim, Denominator, MeasurementMeta, RetrievalReport
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.agents import coordination_runtime as cr
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim, Denominator, MeasurementMeta, RetrievalReport
 from part2_support import SYNTHETIC_BASE
 
 QUESTION = "In study S1, what was the mean yield of the check Chingova, and where did it rank among the genotype means?"
@@ -187,7 +187,7 @@ def test_no_fetched_tables_no_names_and_the_order_as_before():
 # --- 3. after the second review (2026-10-22): pins of what the code already does -------------------------------------
 
 def test_an_unreadable_fetched_table_is_skipped_and_the_others_are_still_read(registry):
-    from artifacts import ArtifactError
+    from brapi_assistant.artifacts import ArtifactError
 
     good, bad = table(registry, [("G1", "Alpha")]), table(registry, [("G2", "Beta")], study="S2")
     load = registry.load
@@ -256,7 +256,7 @@ def test_the_view_always_holds_the_old_view_and_lists_named_claims_first_in_the_
 def test_the_view_lets_every_call_put_its_first_claims_in():
     """Luna 2026-10-23 (coach 00:49 UTC, fix 3): claims with as many filters take turns by call, each call in its own order;
     one call's order is unchanged; claims with more filters still come after."""
-    from contracts import Claim, Denominator
+    from brapi_assistant.contracts import Claim, Denominator
 
     def made(artifact, namespace, i, filters=None):
         head = f"clm_v2_{artifact}_{namespace}" if namespace else f"clm_{artifact}"
@@ -280,7 +280,7 @@ def test_the_view_lets_every_call_put_its_first_claims_in():
 def test_claims_without_a_namespace_keep_their_old_place():
     """Review of fixes (1)-(4): numeric_summary, count_records and group_stats claims carry no namespace, so their "call" is the
     table; taking turns pushed C27.1's distinct-entry totals out of view. They keep the old order, before the calls that take turns."""
-    from contracts import Claim, Denominator
+    from brapi_assistant.contracts import Claim, Denominator
 
     def made(artifact, namespace, i):
         head = f"clm_v2_{artifact}_{namespace}" if namespace else f"clm_{artifact}"

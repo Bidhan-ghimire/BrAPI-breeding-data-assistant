@@ -10,12 +10,12 @@ import json
 import re
 from typing import Any
 
-from agents.coordinator import add_clarification, choose_next
-from analyst_tools import CV_OF_VALUES, PERCENT_MISSING
-from artifacts import ArtifactError
-from console import say
-from llm import FakeModelClient, reply_text
-from retrieval_review import verify_reviewed_tables
+from brapi_assistant.agents.coordinator import add_clarification, choose_next
+from brapi_assistant.analysis.analyst_tools import CV_OF_VALUES, PERCENT_MISSING
+from brapi_assistant.artifacts import ArtifactError
+from brapi_assistant.console import say
+from brapi_assistant.llm import FakeModelClient, reply_text
+from brapi_assistant.retrieval_review import verify_reviewed_tables
 
 MAX_PLAN_REVISIONS = 2
 MAX_ANALYSIS_PASSES = 2

@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import app
+from brapi_assistant.ui import app
 
 
 def test_space_binding_authentication_and_local_default():
@@ -60,7 +60,7 @@ def test_job_construction_failure_is_readable_and_does_not_echo_values(monkeypat
 
 
 def test_live_preflight_checks_remote_model_name_and_key_without_echoing_key(monkeypatch):
-    import llm
+    from brapi_assistant import llm
     settings = llm.LlmSettings(base_url="https://api.openai.com/v1", api_key="ollama", allow_remote=True)
     monkeypatch.setattr(llm, "load_llm_settings", lambda: settings)
     config = lambda q: SimpleNamespace(validate=lambda: [])

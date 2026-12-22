@@ -3,9 +3,9 @@ from datetime import datetime, timezone
 
 import pytest
 
-import agents.coordinator as co
-import analyst_tools as at
-from artifacts import ArtifactRegistry
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.artifacts import ArtifactRegistry
 from part2_support import SYNTHETIC_BASE
 
 

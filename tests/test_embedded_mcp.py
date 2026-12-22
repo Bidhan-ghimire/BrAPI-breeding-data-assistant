@@ -12,10 +12,10 @@ import anyio
 import pytest
 from mcp import ClientSession
 
-import brapi_mcp_server as srv
-from brapi_client import BrapiClientError, Settings, TransportResponse
-from contracts import FetchApproval
-from mcp_bridge import BridgeClosed, BridgeError, BridgeTimeout, McpTools
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.brapi_client import BrapiClientError, Settings, TransportResponse
+from brapi_assistant.contracts import FetchApproval
+from brapi_assistant.mcp.mcp_bridge import BridgeClosed, BridgeError, BridgeTimeout, McpTools
 from part2_support import part2_memory_default, synthetic_approval, synthetic_context
 
 

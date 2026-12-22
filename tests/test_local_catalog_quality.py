@@ -7,10 +7,10 @@ import json
 import anyio
 import pytest
 
-import brapi_mcp_server as srv
-from agents.retriever import run_retriever
-from contracts import CollectionResult, ToolResult
-from llm import Budget, FakeModelClient, compact_tool_result, reply_text, reply_tools
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.agents.retriever import run_retriever
+from brapi_assistant.contracts import CollectionResult, ToolResult
+from brapi_assistant.llm import Budget, FakeModelClient, compact_tool_result, reply_text, reply_tools
 from part2_support import synthetic_context
 
 

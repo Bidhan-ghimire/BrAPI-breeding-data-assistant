@@ -5,11 +5,11 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-import brapi_mcp_server as srv
-import metadata_answers as ma
-from agents.analyst import AnalysisInput, precheck
-from agents.retriever import ToolRecord
-from contracts import AnalysisReport, Plan, PlanStep, ResolvedScope, RetrievalReport, RunResult, ToolResult
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.catalog import metadata_answers as ma
+from brapi_assistant.agents.analyst import AnalysisInput, precheck
+from brapi_assistant.agents.retriever import ToolRecord
+from brapi_assistant.contracts import AnalysisReport, Plan, PlanStep, ResolvedScope, RetrievalReport, RunResult, ToolResult
 from part2_support import SYNTHETIC_BASE
 from part2_support import synthetic_context
 

@@ -11,13 +11,13 @@ from datetime import datetime, timezone
 
 import pytest
 
-import chat_presenter as presenter
-import run as ctl
-from agents.coordinator import CoordinatorResult
-from contracts import Plan, PlanStep, ResolvedScope, RunResult, ToolResult
+from brapi_assistant.chat import chat_presenter as presenter
+from brapi_assistant import run as ctl
+from brapi_assistant.agents.coordinator import CoordinatorResult
+from brapi_assistant.contracts import Plan, PlanStep, ResolvedScope, RunResult, ToolResult
 from part2_support import SYNTHETIC_BASE
-from llm import FakeModelClient, reply_text, reply_tools
-from mcp_bridge import McpTools
+from brapi_assistant.llm import FakeModelClient, reply_text, reply_tools
+from brapi_assistant.mcp.mcp_bridge import McpTools
 from part2_support import part2_config, part2_runtime
 
 

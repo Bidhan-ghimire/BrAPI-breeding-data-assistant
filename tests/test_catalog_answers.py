@@ -5,12 +5,12 @@ from types import SimpleNamespace
 
 import pytest
 
-import catalog_answers as ca
-from agents.retriever import ToolRecord
-from artifacts import ArtifactRegistry
-from contracts import Plan, PlanStep, ResolvedScope, RetrievalReport, ToolResult
+from brapi_assistant.catalog import catalog_answers as ca
+from brapi_assistant.agents.retriever import ToolRecord
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import Plan, PlanStep, ResolvedScope, RetrievalReport, ToolResult
 from part2_support import SYNTHETIC_BASE
-from llm import Budget
+from brapi_assistant.llm import Budget
 from part2_support import async_returning, part2_config, part2_runtime
 
 
@@ -265,9 +265,9 @@ def test_trait_scope_cannot_be_ignored_for_location_count(registry):
 def test_controller_catalog_plan_completes_without_an_analyst_model(tmp_path, monkeypatch, direct):
     """Both direct and MCP paths bind actual retrieved artifacts and leave acceptance pending."""
     import asyncio
-    import run as ctl
-    from agents.coordinator import CoordinatorResult, KnownMetadata, KnownStudy
-    from llm import FakeModelClient, reply_text, reply_tools
+    from brapi_assistant import run as ctl
+    from brapi_assistant.agents.coordinator import CoordinatorResult, KnownMetadata, KnownStudy
+    from brapi_assistant.llm import FakeModelClient, reply_text, reply_tools
 
     proposed = plan("studies", studies=("S1",), question="Which studies are in the synthetic catalog?")
     metadata = KnownMetadata(base_url=SYNTHETIC_BASE, complete=True, studies=[KnownStudy(study_id="S1", name="SYNTHETIC trial")])

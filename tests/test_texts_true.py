@@ -12,13 +12,13 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-import agents.coordinator as co
-import analyst_tools as at
-import brapi_client
-import brapi_mcp_server as srv
-import chat_presenter as cp
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant import brapi_client
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport
 from part2_support import SYNTHETIC_BASE, synthetic_context
 from test_compare_means import BASE, OTHER, by_study, compare, save as save_means
 from test_correlate_entry_means import claims, registry, row, save, save_rows  # noqa: F401  (the registry fixture)

@@ -14,11 +14,11 @@ from typing import Any, Literal
 import anyio
 from pydantic import ValidationError
 
-from agents.analyst import GuardedAnalystTools
-from agents.retriever import ApprovedTools
-from analyst_tools import ANALYST_TOOLS, AnalystTools, analyst_tool_schemas
-from brapi_mcp_server import TOOLS, ToolContext, dispatch, tool_schemas
-from contracts import ToolError, ToolResult, dump_json
+from brapi_assistant.agents.analyst import GuardedAnalystTools
+from brapi_assistant.agents.retriever import ApprovedTools
+from brapi_assistant.analysis.analyst_tools import ANALYST_TOOLS, AnalystTools, analyst_tool_schemas
+from brapi_assistant.mcp.brapi_mcp_server import TOOLS, ToolContext, dispatch, tool_schemas
+from brapi_assistant.contracts import ToolError, ToolResult, dump_json
 
 SERVER_NAME = "breeding-assistant"
 SERVER_VERSION = "0.1"

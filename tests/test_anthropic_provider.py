@@ -38,15 +38,15 @@ import httpx2
 import pytest
 from anthropic.types import Message
 
-import app
-import chat_presenter as presenter
-import conversation
-import llm
-import triage
-from contracts import AnalysisReport, ToolResult
-from llm import FakeModelClient, LlmConfigError, LlmSettings, ModelProviderError, reply_text, reply_tools
-import run as run_module
-from run import CLARIFY_PROMPT, RunConfig
+from brapi_assistant.ui import app
+from brapi_assistant.chat import chat_presenter as presenter
+from brapi_assistant.chat import conversation
+from brapi_assistant import llm
+from brapi_assistant.chat import triage
+from brapi_assistant.contracts import AnalysisReport, ToolResult
+from brapi_assistant.llm import FakeModelClient, LlmConfigError, LlmSettings, ModelProviderError, reply_text, reply_tools
+from brapi_assistant import run as run_module
+from brapi_assistant.run import CLARIFY_PROMPT, RunConfig
 from test_catalog_summary import seed_catalog
 from test_conversation import WaitingJob
 from test_triage import SOURCE, chat, decision, no_runs  # noqa: F401  (fixtures)
@@ -658,9 +658,9 @@ def test_a_turn_written_in_the_openai_shape_is_sent_as_claudes_blocks():
 
 
 def test_every_tool_the_app_serves_converts_to_a_claude_tool():
-    import analyst_tools
-    import brapi_mcp_server
-    from mcp_bridge import to_model_tools
+    from brapi_assistant.analysis import analyst_tools
+    from brapi_assistant.mcp import brapi_mcp_server
+    from brapi_assistant.mcp.mcp_bridge import to_model_tools
 
     schemas = brapi_mcp_server.tool_schemas() + analyst_tools.analyst_tool_schemas()
     converted = llm.to_anthropic_request([USER], to_model_tools(schemas))["tools"]

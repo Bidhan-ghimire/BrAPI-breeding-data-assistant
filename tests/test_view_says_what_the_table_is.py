@@ -13,9 +13,9 @@ from __future__ import annotations
 import sys
 from types import SimpleNamespace
 
-import analyst_tools as at
-import coordination_runtime as cr
-from contracts import AnalysisReport, Claim, Denominator
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.agents import coordination_runtime as cr
+from brapi_assistant.contracts import AnalysisReport, Claim, Denominator
 from test_correlate_entry_means import claims, registry, row, save, save_rows  # noqa: F401  (the registry fixture)
 
 
@@ -303,8 +303,8 @@ def test_the_grader_backs_the_numbers_in_an_exclusion_reason():
 
 
 def test_the_full_reports_numeric_table_escapes_a_bar_in_a_name():
-    from contracts import Exclusion
-    import agents.coordinator as co
+    from brapi_assistant.contracts import Exclusion
+    from brapi_assistant.agents import coordinator as co
     c = Claim(claim_id="clm_bar", kind="count", value=1, denominator=Denominator(name="rows", n=3), source_artifact_hashes=["a" * 64],
               filters={}, grouping=[], transformation="count", exclusions=[Exclusion(reason="entries only in x (A|B)", count=1)])
     table = co.render_numeric_table(AnalysisReport(status="completed", claims=[c]))

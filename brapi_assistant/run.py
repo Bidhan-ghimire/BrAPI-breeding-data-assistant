@@ -20,8 +20,8 @@ from pathlib import Path
 from typing import Any, Callable, Literal
 from urllib.parse import urlsplit
 
-from agents.analyst import AnalysisInput, planned_comparisons, registry_prefix, run_analyst
-from agents.coordinator import (
+from brapi_assistant.agents.analyst import AnalysisInput, planned_comparisons, registry_prefix, run_analyst
+from brapi_assistant.agents.coordinator import (
     FOLLOW_UP_LABEL,
     WHOLE_SET_WORDS,
     CoordinatorResult,
@@ -33,10 +33,10 @@ from agents.coordinator import (
     render_numeric_table,
     sanitize_prose,
 )
-from agents.retriever import RETRIEVER_SYSTEM_PROMPT, RETRIEVER_TOOLS, ApprovedTools, PlannedFetches, build_report, catalog_export_records
-from brapi_client import PART2_DIR, Settings, load_settings, reads_plot_records
-from brapi_mcp_server import ToolContext, build_context
-from contracts import (
+from brapi_assistant.agents.retriever import RETRIEVER_SYSTEM_PROMPT, RETRIEVER_TOOLS, ApprovedTools, PlannedFetches, build_report, catalog_export_records
+from brapi_assistant.brapi_client import PART2_DIR, Settings, load_settings, reads_plot_records
+from brapi_assistant.mcp.brapi_mcp_server import ToolContext, build_context
+from brapi_assistant.contracts import (
     DEFAULT_PLAN_STEPS,
     MAX_PLAN_STEPS,
     AnalysisReport,
@@ -52,18 +52,18 @@ from contracts import (
     approval_mismatches,
     dump_json,
 )
-from access_policy import ACCESS_NOTES_PATH, access_notes_review_date
-from llm import PLAN_DONE_ENDED, REPEAT_ENDED, Budget, ModelClient, compact_tool_result, run_agent_loop
-from mcp_bridge import BridgeError, McpTools
-from artifacts import ArtifactError
-from plan_permissions import fetch_manifest, required_fetches
-from retrieval_review import review_snapshot, verify_reviewed_tables
-from metadata_answers import metadata_only_plan, materialize_metadata, analyze_metadata, render_metadata_facts
-from catalog_answers import catalog_count_plan, capture_catalog_sources, run_catalog_plan_async
-import catalog_lists
-from breeding_mcp_server import BreedingMcpService
-from console import say as _say      # every console message (Luna 2026-10-23)
-from coordination_runtime import run_agent_led, NEXT_STEP_PROMPT
+from brapi_assistant.access_policy import ACCESS_NOTES_PATH, access_notes_review_date
+from brapi_assistant.llm import PLAN_DONE_ENDED, REPEAT_ENDED, Budget, ModelClient, compact_tool_result, run_agent_loop
+from brapi_assistant.mcp.mcp_bridge import BridgeError, McpTools
+from brapi_assistant.artifacts import ArtifactError
+from brapi_assistant.agents.plan_permissions import fetch_manifest, required_fetches
+from brapi_assistant.retrieval_review import review_snapshot, verify_reviewed_tables
+from brapi_assistant.catalog.metadata_answers import metadata_only_plan, materialize_metadata, analyze_metadata, render_metadata_facts
+from brapi_assistant.catalog.catalog_answers import catalog_count_plan, capture_catalog_sources, run_catalog_plan_async
+from brapi_assistant.catalog import catalog_lists
+from brapi_assistant.mcp.breeding_mcp_server import BreedingMcpService
+from brapi_assistant.console import say as _say      # every console message (Luna 2026-10-23)
+from brapi_assistant.agents.coordination_runtime import run_agent_led, NEXT_STEP_PROMPT
 
 __all__ = [
     "RunConfig", "Models", "Controller", "EXIT_CODES", "build_approval",
@@ -553,7 +553,7 @@ def dropped_notes_record(controller: Any) -> dict[str, Any]:
     module, so it is imported here, at the call. The record is always valid JSON and is written whatever the check meets: when
     the answer itself cannot be made, count is None and error says why."""
     try:
-        from chat_presenter import dropped_notes
+        from brapi_assistant.chat.chat_presenter import dropped_notes
         found = dropped_notes(controller)
         lines = [entry for entry in found if "error" not in entry]
         errors = [entry["error"] for entry in found if "error" in entry]
@@ -569,7 +569,7 @@ def left_out_marks(controller: Any, raw_notes: list[str]) -> dict[str, str]:
     entry, coach 2026-10-25 15:48 UTC): " (left out of the answer: <numbers> unbacked)". Nothing is removed from the report.
     When the answer cannot be made, each raw note says that it could not be determined."""
     try:
-        from chat_presenter import dropped_notes, note_line
+        from brapi_assistant.chat.chat_presenter import dropped_notes, note_line
         left_out = {entry["line"]: entry["numbers"] for entry in dropped_notes(controller) if "line" in entry}
         marks = {}
         for raw in raw_notes:
@@ -685,7 +685,7 @@ class Controller:
     async def _real_model(self) -> ModelClient:
         """The configured model, opened once per run and closed with the run."""
         if self._real_client is None:
-            from llm import load_llm_settings, make_model_client
+            from brapi_assistant.llm import load_llm_settings, make_model_client
 
             settings = load_llm_settings()
             self.models.requested = settings.model or "unset"
@@ -1024,7 +1024,7 @@ class Controller:
         if self.plan is not None and self.plan.status == "ready" and not self.config.offline:
             width = plan_too_wide(self.plan, self.config.max_fetches)
             if width:
-                from contracts import Clarification
+                from brapi_assistant.contracts import Clarification
 
                 self.plan = self.plan.model_copy(update={"status": "needs_clarification",
                     "clarifications": [*self.plan.clarifications, Clarification(question=width, required=True)]})
@@ -1582,7 +1582,7 @@ class Controller:
 
 def _placeholder_plan(question: str, base_url: str, now: datetime) -> Plan:
     """A minimal valid Plan so that a run blocked before planning still has a complete, contract-valid record."""
-    from contracts import PlanStep, ResolvedScope
+    from brapi_assistant.contracts import PlanStep, ResolvedScope
 
     return Plan(plan_id=f"plan_none_{uuid.uuid4().hex[:6]}", question=question or "(empty question)", interpretation="no plan was produced",
                 status="draft", scope=ResolvedScope(base_url=base_url), steps=[PlanStep(step_id="step_none", agent="retriever", action="none", max_tool_calls=1)],

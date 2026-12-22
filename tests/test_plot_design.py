@@ -14,10 +14,10 @@ import json
 
 import pytest
 
-import analyst_tools as at
-import brapi_mcp_server as srv
-from artifacts import ArtifactRegistry
-from contracts import Claim, MeasurementMeta
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import Claim, MeasurementMeta
 from part2_support import SYNTHETIC_BASE
 
 # unit, germplasm, name, rep, block, plot, entryType, grid column (X), grid row (Y): 2 reps x 2 blocks x 2 plots, G3 the check.
@@ -227,8 +227,8 @@ def test_the_roster_must_be_a_plot_list_without_design_columns_and_the_table_mea
 # --- 4. the wiring ---------------------------------------------------------------------------------------------
 
 def test_it_is_one_of_the_analysts_tools_and_the_planner_knows_it():
-    import agents.analyst as an
-    import agents.coordinator as co
+    from brapi_assistant.agents import analyst as an
+    from brapi_assistant.agents import coordinator as co
 
     assert "plot_design" in at.ANALYST_TOOL_NAMES and len(at.ANALYST_TOOL_NAMES) == 19
     assert "plot_design" in an.DERIVING_TOOLS and "plot_design" not in an.NUMERIC_TOOLS
@@ -243,7 +243,7 @@ def test_it_is_one_of_the_analysts_tools_and_the_planner_knows_it():
 def test_the_analysts_guard_refuses_a_plot_list_never_supplied(registry):
     import anyio
 
-    import agents.analyst as an
+    from brapi_assistant.agents import analyst as an
 
     supplied, stray = roster(registry), roster(registry, study="S2")
     tools = an.GuardedAnalystTools(at.AnalystTools(registry), [supplied], inspected={supplied})
@@ -369,7 +369,7 @@ def test_entry_types_are_written_in_lower_case_so_one_filter_finds_every_check(r
     assert checks.data["rows_out"] == 3
     schema = next(s for s in at.analyst_tool_schemas() if s["name"] == "plot_design")
     assert "lower case" in at.DESIGN_COLUMNS["entryType"] and "lower case" in schema["description"]
-    import agents.coordinator as co
+    from brapi_assistant.agents import coordinator as co
     assert "plot_design writes entryType in lower case" in " ".join(co.COORDINATOR_SYSTEM_PROMPT.split())
 
 
@@ -530,7 +530,7 @@ def test_e_whitespace_around_an_entry_type_is_trimmed_and_sharp_s_is_case_folded
 
 
 def test_e_the_planners_example_filters_on_check_in_lower_case():
-    import agents.coordinator as co
+    from brapi_assistant.agents import coordinator as co
     assert 'filter_rows(column="entryType", op="eq", value="check")' in " ".join(co.COORDINATOR_SYSTEM_PROMPT.split())
 
 
