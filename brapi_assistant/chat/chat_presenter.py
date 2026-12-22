@@ -13,6 +13,7 @@ from brapi_assistant.analysis.analyst_tools import CV_OF_VALUES, MISSING_GROUP, 
 from brapi_assistant.catalog.catalog_answers import plain_reason as catalog_plain
 from brapi_assistant.contracts import Claim
 from brapi_assistant.catalog.metadata_answers import plain_reason as metadata_plain, render_metadata_facts
+from brapi_assistant.catalog.measurement_units import measurement_notes, unit_label
 from brapi_assistant.agents.coordinator import person_words
 from brapi_assistant.agents.retriever import empty_table_note
 from brapi_assistant.run import approval_lead, carried_over_line, required_fetches, scope_needs_a_check, source_host
@@ -82,13 +83,27 @@ class _Sources:
     def __init__(self, registry: Any):
         self.registry = registry
         self.by_hash: dict[str, str] = {}
+        self.labels: dict[str, set[str | None]] = {}
         self.loaded: dict[str, list[dict[str, str]] | None] = {}
         if registry is not None:
             for aid in registry.artifact_ids():
                 try:
-                    self.by_hash[registry.manifest(aid).sha256] = aid
+                    manifest = registry.manifest(aid)
+                    self.by_hash[manifest.sha256] = aid
+                    evidence = getattr(manifest.measurement, "unit_evidence", None)
+                    label = evidence.label if evidence and evidence.kind in {"scale", "count"} else None
+                    self.labels.setdefault(manifest.sha256, set()).add(label)
                 except Exception:
                     continue
+
+    def unit_suffix(self, claim: Claim) -> str:
+        if claim.unit:
+            return claim.unit
+        if claim.kind in {"mean", "min", "max", "median", "sd"}:
+            labels = {label for h in claim.source_artifact_hashes for label in self.labels.get(h, {None})}
+            if len(labels) == 1 and None not in labels:
+                return f"({next(iter(labels))})"
+        return "(unit not stated)"
 
     def rows(self, hashes: tuple[str, ...]) -> list[dict[str, str]] | None:
         # Do not arbitrarily choose one table when a claim cites several.
@@ -274,7 +289,7 @@ def _ranking_block(claims: list[Claim], sources: _Sources, source_labels: dict[t
             entry = [" · ".join([value, *[found for found in (_names(rows, column, value, name_column)
                                                               for name_column, _ in NAMES.get(column, (column, ()))[1]) if found]])
                      for column, value in rank.filters.items()]
-            mean_text = "not stated" if mean is None else f"{_number(mean.value)} {mean.unit or '(unit not stated)'}"
+            mean_text = "not stated" if mean is None else f"{_number(mean.value)} {sources.unit_suffix(mean)}"
             table.append([_number(rank.value), "; ".join(entry), mean_text, "" if mean is None else mean.denominator.n])
             shown |= {rank.claim_id, *([mean.claim_id] if mean is not None else [])}
         order = "highest first" if "highest first" in name else "lowest first"
@@ -868,7 +883,7 @@ def _numeric_blocks(claims: list[Claim], sources: _Sources, source_labels: dict[
             if claim.value is None:
                 value += ": " + (claim.missing_reason or "reason not provided")
             if claim.kind != "count":
-                value += " " + (claim.unit or "(unit not stated)")
+                value += " " + sources.unit_suffix(claim)
             rendered.append([label, value])
         if focus_mean and len(rendered) == 1:
             lines += [f"**Mean: {_text(rendered[0][1])}**"]
@@ -1269,6 +1284,9 @@ def _answer(controller: Any, dropped: list[dict[str, Any]] | None) -> str:
             in_catalog_titles |= {claim.claim_id for claim in group if claim.transformation == DISTINCT}
     lines += _numeric_blocks(other, sources, source_labels, focus_mean=focus_mean)
     lines = [*_count_lead(controller, claims, in_catalog_titles, source_labels), *lines]
+    notes = measurement_notes(getattr(getattr(controller, "retrieval", None), "artifacts", []))
+    if notes and any(c.kind != "count" for c in claims):
+        lines += [*(_text(note) for note in notes), ""]
     caveats, model_notes = _caveat_groups(controller, claims)
     caveats += [line for line in _empty_tables(controller) if line not in caveats]
     if _zeros_left_out(controller):
@@ -1319,7 +1337,7 @@ def approval_summary(controller: Any) -> str:
         if manifest.observation_variable_ids:
             lines += ["", "Traits: " + "; ".join(
                 _text(f"{variable_id} · {getattr(variables.get(variable_id), 'name', '') or 'name not stated'} "
-                      f"({getattr(variables.get(variable_id), 'unit', None) or 'unit not stated'})")
+                      f"({unit_label(variables.get(variable_id), 'unit not stated')})")
                 for variable_id in manifest.observation_variable_ids) + "."]
         excluded = ("the plot records also carry other traits' values, which are dropped before any table, preview or answer "
                     "(the raw pages stay in the local request cache)"

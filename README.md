@@ -56,6 +56,14 @@ A workflow controller checks each proposed action and enforces your approvals an
 
 Some simple catalog questions can be answered directly from the catalog. Every question does not need every agent or an analysis step.
 
+## How to read units
+
+The assistant checks each variable's recorded unit, scale name, explicit unit phrases in its variable and trait names, and a [reviewed set of Sweetpotato Trait Ontology scales](brapi_assistant/catalog/sweetpotato_scales.py). It uses exact CO_331 variable identifiers. A local database ID, a value's magnitude or a word such as “yield” cannot establish the unit.
+
+Check the source beside the answer and in **Full report**. A label such as `mg/100 g` keeps its denominator. A rating such as a 1–9 scale is shown separately from measurement units. Source records and observation values stay unchanged. The assistant performs no unit conversion.
+
+When sources disagree, the assistant flags the conflict and withholds the unit. Check the variable definition and protocol with the database curator before using such a result. Same-trait comparisons reject incompatible units and a known unit paired with a missing one. Use thresholds in the recorded unit.
+
 ## Data sharing and saving results
 
 Your messages and relevant database excerpts are sent to OpenAI, sometimes before you approve a database request, and run records are saved on the hosting server. Share only information your program permits, and copy the full report for your records; starting a new question does not delete saved server records.

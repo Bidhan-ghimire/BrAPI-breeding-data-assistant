@@ -1,0 +1,36 @@
+"""Reviewed numeric scale symbols keyed by exact CO_331 variable IDs.
+
+Source: Planteome/CO_331-sweetpotato-traits, CO_331_sweetpotato_TD.csv
+https://github.com/Planteome/CO_331-sweetpotato-traits/blob/d479b3b827d420ad71e9afbf18a6be575b87d45e/CO_331_sweetpotato_TD.csv
+Use only the listed numerical scales. No variable descriptions, local database
+IDs or study records. Spacing, "minutes" and "storage root" use display aliases.
+Review disagreements with the catalog before updating this reference.
+"""
+
+_BY_UNIT = {
+    "t/ha": ("0000296 0000684 0000809 0000998 0000999 0001000 0001001 0001002 0001003 0001004 "
+                  "0001005 0001006 0001007 0001008"),
+    "kg/plot": ("0000220 0000223 0000227 0000237 0000609 0000610 0000611 0000612 0000613 0000614 "
+                  "0000615 0000616 0000680 0000683 0000995 0000996 0000997 0002039 0002040"),
+    "kg/plant": "0000681 0000989 0000990 0000991",
+    "plants/plot": "0000192 0000211 0000678 0000679",
+    "roots/plot": "0000214 0000217 0000233 0000992",
+    "roots/plant": "0000230 0000993 0000994 2000036",
+    "g": "0000243 0000247 0000251 0000255",
+    "cm": "0000693 0001031 0001032 0001033 0001034 0001035",
+    "min": "0001044",
+    "mg/100 g": ("0000279 0000280 0000284 0000288 0000289 0000290 0000685 0000686 0000687 0000688 "
+                  "0001016 0001017 0001018 0001019 0001020 0001021 0001022 0001023 0001024 0001025 "
+                  "0001026 0001027 0001028 0001029 0001030 0001036 0001037 0001039 0001040"),
+    "g/100 g": ("0000979 0000980 0000981 0000982 0000983 0000984 0000985 0000986 0000987 0000988 "
+                  "0001045 0001046 0001047 0001048 0001049 0001050 0001051 0001052 0001053 0001054"),
+    "mg/g": "0000795 0000796 0000797 0000798 0000799 0000800 0000801",
+    "%": ("0000260 0000278 0000291 0000292 0000293 0000294 0000295 0000297 0000301 0000302 "
+                  "0000682 0001009 0001010 0001011 0001012 0001013 0001014 0001015 2000027 2000028 "
+                  "2000029 2000030 2000031"),
+}
+CO331_UNITS = {f"CO_331:{code}": unit for unit, codes in _BY_UNIT.items() for code in codes.split()}
+
+# These reference scales disagreed with their database labels during the catalog audit.
+# Do not fill a missing label using the disputed reference alone.
+DISPUTED_CO331 = frozenset({"CO_331:0000680", "CO_331:0002039", "CO_331:0002040", "CO_331:2000028"})

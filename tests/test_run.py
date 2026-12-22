@@ -178,6 +178,28 @@ def test_a_live_run_sends_only_what_the_human_approved_after_the_approve(tmp_pat
     assert "cached copy fetched 2026-06-01" in screen and f"only the study/variable requests above are sent to {LIVE_BASE}" in screen
 
 
+def test_inferred_unit_reaches_mcp_and_full_report_without_an_extra_request(tmp_path, monkeypatch):
+    from brapi_assistant.agents.coordinator import KnownVariable
+
+    original = KnownVariable.from_row
+
+    def with_label(row):
+        if row.get("observationVariableDbId") == "V1":
+            row = dict(row, units="", scaleName="", observationVariableName="fresh root yield (t/ha)")
+        return original(row)
+
+    monkeypatch.setattr(KnownVariable, "from_row", staticmethod(with_label))
+    controller, result = go(cfg(tmp_path, direct=False))
+    assert result.execution_status == "completed"
+    assert claim_values(result)["0001_mean"] == 18.0
+    saved_result, manifest, markdown = saved(controller)
+    assert endpoints(manifest) == ["/studies", "/variables", "/observations", "/observationunits"]
+    assert "Measurement units and scales" in markdown and "unit t/ha comes from the variable name" in markdown
+    observed = next(a for a in saved_result.artifacts if a.kind == "observations")
+    assert observed.measurement.unit_evidence.kind == "inferred"
+    assert "from variable name" in controller.analysis_notes()[0]
+
+
 def test_mcp_child_transport_gives_the_same_numbers(tmp_path):
     controller, result = go(cfg(tmp_path, direct=False))
     assert result.execution_status == "completed"

@@ -111,6 +111,17 @@ def test_variable_method_and_unit_missingness_survives_percent_in_source_text(ct
     assert not ma.metadata_only_plan(plan(variables=("V1",), action="export_metadata", analyst="numeric_summary"))
 
 
+def test_names_can_explain_units_without_overwriting_source_facts(ctx):
+    variable = {"observationVariableDbId": "V1", "observationVariableName": "Test dry matter computing percent",
+                "observationVariablePUI": "CO_331:0000297", "scale": {"units": None}}
+    artifact = save(ctx, [variable], kind="variables")
+    report = ma.analyze_metadata(plan(variables=("V1",), action="export_metadata"), retrieval(artifact), ctx.registry)
+    assert facts_by_field(report)["units"].value is None
+    assert facts_by_field(report)["observationVariablePUI"].value == "CO_331:0000297"
+    text = "\n".join(ma.render_metadata_facts(report.metadata_facts))
+    assert "unit %" in text and "variable name" in text and "Units (structured field): not stated" in text
+
+
 def test_explicit_method_and_units_are_preserved(ctx):
     artifact = save(ctx, [{"observationVariableDbId": "V1", "method": {"methodName": "Recorded method", "description": "Recorded protocol"},
                           "scale": {"units": "g", "scaleName": "Mass"}}], kind="variables")

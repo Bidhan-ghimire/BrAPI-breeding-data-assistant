@@ -18,6 +18,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from brapi_assistant.agents.coordinator import person_words
+from brapi_assistant.catalog.measurement_units import threshold_problem
 from brapi_assistant.analysis.analyst_tools import ANALYSIS_TARGET, ANALYST_TOOL_NAMES, ANALYST_TOOLS, AnalystTools
 from brapi_assistant.brapi_client import PART2_DIR
 from brapi_assistant.mcp.brapi_mcp_server import ToolContext, dispatch
@@ -43,6 +44,8 @@ You have nineteen fixed tools that read registered artifacts (handles like art_3
 Rules:
 1. Start with table_info for EVERY supplied artifact. Check that it is complete, that it measures the variable the
    question is about (trait, unit, timepoint), and whether duplicates or unknown independence are reported.
+   Follow measurement.unit and unit_evidence. Never guess or convert a unit. Keep scale codes distinct from physical units.
+   If the requested unit conflicts with the evidence, ask for clarification before using a cutoff or comparing values.
 2. If the artifacts do not contain what the question asks for (a different trait, an incomplete fetch, an unclear
    grouping), finish with needs_clarification and say exactly what is missing. Never guess a value.
    Only when the question itself names two methods for one trait and accepts either (as in "by NIRS or by ICP, whichever the
@@ -387,6 +390,13 @@ class GuardedAnalystTools:
         missing = [h for h in self.supplied if h not in self.inspected]
         if name != "table_info" and missing:
             return self._refuse(name, args, "invalid_argument", f"call table_info for {missing} before any calculation")
+        if (name == "threshold_count" and args.get("threshold") is not None and self.question is not None
+                and self.registry is not None and isinstance(args.get("artifact_id"), str)):
+            measurement = self.registry.manifest(args["artifact_id"]).measurement
+            limit = args.get("threshold")
+            problem = threshold_problem(person_words(self.question), measurement, limit if type(limit) in (int, float) else None)
+            if problem:
+                return self._refuse(name, args, "invalid_argument", problem)
         if name in (*PERSONS_TOOLS, *GROUP_TOOLS) and self.question is not None:
             words = person_words(self.question)
             refusal = groups_not_the_persons(args, words) if name in GROUP_TOOLS else not_the_persons(args, words, name)
