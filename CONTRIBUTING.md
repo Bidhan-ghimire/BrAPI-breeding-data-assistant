@@ -98,3 +98,18 @@ Mention anything you could not test. For a change to data access or analysis,
 show what a user would approve and how they could check the result.
 [GitHub Actions](https://github.com/Bidhan-ghimire/BrAPI-breeding-data-assistant/actions/workflows/tests.yml)
 runs the offline suite on pushes and pull requests.
+
+## Publishing the Space
+
+When the maintainer publishes a stable GitHub release from `codex/initial-release`,
+[Deploy Hugging Face Space](.github/workflows/deploy-space.yml) runs the offline
+tests against that exact commit. If they pass, the workflow updates the
+[Space](https://huggingface.co/spaces/bidhanghimire/brapi-breeding-assistant)
+and checks that the new revision starts. Pushes, tags alone, drafts and
+prereleases leave the Space unchanged.
+
+Use **Run workflow** on `codex/initial-release` for a read-only preview.
+The `HF_TOKEN` Actions secret needs write access to this Space only.
+Make app changes on GitHub, including edits to [the Space card](huggingface/README.md).
+If a managed file differs on the Space, review the change before retrying.
+If a build fails after upload, check the Space logs and publish a corrected release.
