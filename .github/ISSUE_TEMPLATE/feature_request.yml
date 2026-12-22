@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest a change to a breeding data query, analysis or review step.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This request will be public. Use a fictional example or public data you can share.
+        Omit credentials, private study identifiers and unpublished measurements.
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task and what makes it difficult with the current assistant.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: What would you like the assistant to do?
+      description: Include an example question or action and the response you would find useful.
+      placeholder: |
+        When I compare two trials, show the unit for each trait side by side.
+        Flag any difference before I approve the comparison.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: How would you check the result?
+      description: A small example, a reference calculation or a description of what you would review is helpful.
