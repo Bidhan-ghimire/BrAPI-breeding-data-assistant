@@ -1,6 +1,8 @@
 # BreedAPI Data Assistant
 
 [![GitHub clones since Dec 8, 2026](https://raw.githubusercontent.com/Bidhan-ghimire/BrAPI-breeding-data-assistant/clone-stats/clones.svg)](https://github.com/Bidhan-ghimire/BrAPI-breeding-data-assistant/blob/clone-stats/clones.csv)
+[![Unique cloners over 14 days](https://raw.githubusercontent.com/Bidhan-ghimire/Bidhan-ghimire/engagement/BrAPI-breeding-data-assistant/cloners.svg)](https://github.com/Bidhan-ghimire/Bidhan-ghimire/tree/engagement/BrAPI-breeding-data-assistant)
+[![Repository views since tracking began](https://raw.githubusercontent.com/Bidhan-ghimire/Bidhan-ghimire/engagement/BrAPI-breeding-data-assistant/views.svg)](https://github.com/Bidhan-ghimire/Bidhan-ghimire/tree/engagement/BrAPI-breeding-data-assistant)
 
 ![Workflow showing the Coordinator, Data Retriever and Data Analyst agents, MCP, BrAPI-compliant databases, and human-in-the-loop verification](docs/images/workflow.png)
 
