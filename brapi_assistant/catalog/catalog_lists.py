@@ -41,8 +41,8 @@ from datetime import datetime, timezone
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from contracts import AnalysisReport, Claim, Denominator, Plan, PlanStep, ResolvedScope, RetrievalReport
-from retrieval_review import _cell as _escaped       # the same escaping the data review uses for database text
+from brapi_assistant.contracts import AnalysisReport, Claim, Denominator, Plan, PlanStep, ResolvedScope, RetrievalReport
+from brapi_assistant.retrieval_review import _cell as _escaped       # the same escaping the data review uses for database text
 
 __all__ = ["ListEntity", "ENTITIES", "SHOWN", "WORD_MAX_CHARS", "TRAIT_HINT", "ListRequest", "CatalogTable", "ListItem",
            "CatalogList", "parse_request", "words", "is_one_word", "config_problems", "catalog_tables", "build", "chat_message", "report_lines",

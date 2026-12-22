@@ -11,14 +11,14 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-import agents.retriever as rt
-import brapi_mcp_server as srv
-import run as ctl
-from agents.coordinator import CoordinatorResult, KnownMetadata, KnownStudy
-from contracts import AgentResult, Plan, PlanStep, ResolvedScope, ToolResult
+from brapi_assistant.agents import retriever as rt
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant import run as ctl
+from brapi_assistant.agents.coordinator import CoordinatorResult, KnownMetadata, KnownStudy
+from brapi_assistant.contracts import AgentResult, Plan, PlanStep, ResolvedScope, ToolResult
 from part2_support import SYNTHETIC_BASE
-from llm import FakeModelClient, reply_text, reply_tools
-from mcp_bridge import McpTools
+from brapi_assistant.llm import FakeModelClient, reply_text, reply_tools
+from brapi_assistant.mcp.mcp_bridge import McpTools
 from part2_support import async_returning, part2_config, part2_runtime, synthetic_approval, synthetic_context
 
 

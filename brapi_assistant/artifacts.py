@@ -40,7 +40,7 @@ from typing import Any
 
 from pydantic import Field, ValidationError
 
-from contracts import (
+from brapi_assistant.contracts import (
     ArtifactId,
     ArtifactKind,
     ArtifactManifest,

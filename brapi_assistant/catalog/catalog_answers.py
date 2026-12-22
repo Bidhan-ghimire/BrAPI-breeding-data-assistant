@@ -6,12 +6,12 @@ import re
 from time import monotonic
 from typing import Any, Callable, Generator
 
-import analyst_tools as at
-from artifacts import ArtifactError
-from agents.coordinator import person_words
-from agents.retriever import catalog_export_key
-from contracts import AnalysisReport, Claim, Plan, RetrievalReport, ToolResult
-from llm import Budget, ToolInterface
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.artifacts import ArtifactError
+from brapi_assistant.agents.coordinator import person_words
+from brapi_assistant.agents.retriever import catalog_export_key
+from brapi_assistant.contracts import AnalysisReport, Claim, Plan, RetrievalReport, ToolResult
+from brapi_assistant.llm import Budget, ToolInterface
 
 # The chat's plain line for each stop written in run_catalog_plan (coach check 2b, 2026-10-19): a breeder reads why no
 # number was given, never the check's own wording ("The bounded plan did not apply every approved scope filter:

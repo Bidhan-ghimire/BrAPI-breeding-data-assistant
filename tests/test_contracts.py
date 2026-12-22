@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-import contracts as c
+from brapi_assistant import contracts as c
 
 T0 = datetime(2026, 9, 25, 12, 0, 0, tzinfo=timezone.utc)
 SHA_A = "a" * 64

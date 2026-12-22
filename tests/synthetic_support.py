@@ -4,13 +4,13 @@ from datetime import datetime, timedelta, timezone
 import json, re, uuid
 from dataclasses import replace
 from typing import Any
-from brapi_client import Settings
-from brapi_mcp_server import ToolContext, build_context, dispatch
-from cache_store import CacheEntry, CacheIdentity, CacheStore, sha256_bytes
-from contracts import FetchApproval
-from agents.analyst import AnalysisInput
-from llm import FakeModelClient, reply_text, reply_tools
-import run as ctl
+from brapi_assistant.brapi_client import Settings
+from brapi_assistant.mcp.brapi_mcp_server import ToolContext, build_context, dispatch
+from brapi_assistant.cache_store import CacheEntry, CacheIdentity, CacheStore, sha256_bytes
+from brapi_assistant.contracts import FetchApproval
+from brapi_assistant.agents.analyst import AnalysisInput
+from brapi_assistant.llm import FakeModelClient, reply_text, reply_tools
+from brapi_assistant import run as ctl
 SYNTHETIC_BASE = "https://synthetic.invalid/brapi/v2"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FIXTURE_DIR = FIXTURES / "brapi"

@@ -16,14 +16,14 @@ from types import SimpleNamespace
 
 import pytest
 
-import agents.analyst as an
-import agents.coordinator as co
-import analyst_tools as at
-import brapi_mcp_server as srv
-import chat_presenter as cp
-import pvalues
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim, MeasurementMeta, Statistic
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.analysis import pvalues
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim, MeasurementMeta, Statistic
 from part2_support import SYNTHETIC_BASE, synthetic_context
 
 ENTRIES = [f"E{i}" for i in range(8)]
@@ -362,7 +362,7 @@ def test_every_number_the_answer_shows_is_backed_by_a_claim(tmp_path):
     r = pair(ctx.registry, save(ctx.registry, rows_of("S1", trial(3.0))), save(ctx.registry, rows_of("S2", trial(0.0, seed=0.4))),
              percent="reduction")
     shown = answer(ctx, claims(r))
-    spec = importlib.util.spec_from_file_location("_bench_for_pair", Path(at.__file__).resolve().parent / "eval" / "benchmark.py")
+    spec = importlib.util.spec_from_file_location("_bench_for_pair", Path(__file__).resolve().parents[1] / "eval" / "benchmark.py")
     bench = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = bench
     spec.loader.exec_module(bench)

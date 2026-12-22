@@ -28,10 +28,10 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))           # the harness and benchmark beside this file
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))    # the app
 import harness  # noqa: E402
-import brapi_mcp_server as srv  # noqa: E402
-from brapi_client import load_settings  # noqa: E402
-from contracts import FetchApproval  # noqa: E402
-from run import RunConfig  # noqa: E402
+from brapi_assistant.mcp import brapi_mcp_server as srv  # noqa: E402
+from brapi_assistant.brapi_client import load_settings  # noqa: E402
+from brapi_assistant.contracts import FetchApproval  # noqa: E402
+from brapi_assistant.run import RunConfig  # noqa: E402
 
 MAX_FETCHES = RunConfig.__dataclass_fields__["max_fetches"].default     # RunConfig's default (app.live_config sets its own)
 _FIELDS = ("status", "complete", "returned", "reported_total")

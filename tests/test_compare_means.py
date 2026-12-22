@@ -21,10 +21,10 @@ from types import SimpleNamespace
 import anyio
 import pytest
 
-import analyst_tools as at
-import brapi_mcp_server as srv
-from artifacts import ArtifactRegistry
-from contracts import Claim, MeasurementMeta
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import Claim, MeasurementMeta
 from part2_support import SYNTHETIC_BASE
 
 # entry ID, name, plot values.  Base S1 (the control): G1 11, G2 21, G3 16, G4 31 (only here).
@@ -244,8 +244,8 @@ def test_it_is_one_of_the_analysts_tools():
 
 
 def test_the_planner_and_the_analyst_know_the_tool():
-    import agents.analyst as an
-    import agents.coordinator as co
+    from brapi_assistant.agents import analyst as an
+    from brapi_assistant.agents import coordinator as co
 
     prompt = " ".join(co.COORDINATOR_SYSTEM_PROMPT.split())
     assert "compare_means" in co.ANALYST_ACTIONS and "compare_means(base_study_db_id=" in prompt and "shared_entries_only=false" in prompt
@@ -263,7 +263,7 @@ def test_the_planner_and_the_analyst_know_the_tool():
 def test_the_analysts_guard_refuses_a_table_never_supplied(registry):
     """Review 2026-10-22: the guard read three argument names, so base/other_artifact_id could read a table never supplied
     (and, once read, use it anywhere). Every *artifact_id argument is checked now."""
-    import agents.analyst as an
+    from brapi_assistant.agents import analyst as an
 
     base, other, stray = save(registry, BASE), save(registry, OTHER, study="S2"), save(registry, OTHER, study="S3", complete=False)
     tools = an.GuardedAnalystTools(at.AnalystTools(registry), [base, other])
@@ -291,7 +291,7 @@ NOW = datetime(2026, 10, 22, 12, 0, tzinfo=timezone.utc)
 
 
 def _plan(inputs):
-    import agents.coordinator as co
+    from brapi_assistant.agents import coordinator as co
 
     meta = co.KnownMetadata.from_rows(*META_ROWS, base_url=SYNTHETIC_BASE, complete=True)
     fetch = [co.DraftStep(step_id=f"step_{s}", agent="retriever", action="get_observations", inputs={"study_db_id": s, "variable_db_id": "V1"})
@@ -312,8 +312,8 @@ def test_the_base_study_must_be_one_of_the_plans_studies():
 
 
 def test_the_answer_labels_the_percent_and_shows_both_means(registry):
-    import chat_presenter as cp
-    from contracts import AnalysisReport
+    from brapi_assistant.chat import chat_presenter as cp
+    from brapi_assistant.contracts import AnalysisReport
 
     base, other = save(registry, BASE), save(registry, OTHER, study="S2")
     for percent, label, shown_percent in (("reduction", "Percent reduction", "45.8"), ("change", "Percent change", "-45.8")):
@@ -353,7 +353,7 @@ def test_a_compare_means_step_must_name_its_base_study_and_its_percent(inputs, m
 
 
 def test_the_analyst_must_call_compare_means_as_the_plan_says(registry):
-    import agents.analyst as an
+    from brapi_assistant.agents import analyst as an
 
     base, other = save(registry, BASE), save(registry, OTHER, study="S2")
 
@@ -376,9 +376,9 @@ def test_the_analyst_must_call_compare_means_as_the_plan_says(registry):
 
 
 def test_the_plans_comparisons_reach_the_analysts_guard(registry, tmp_path):
-    import agents.analyst as an
-    import run
-    from llm import Budget, FakeModelClient, reply_text, reply_tools
+    from brapi_assistant.agents import analyst as an
+    from brapi_assistant import run
+    from brapi_assistant.llm import Budget, FakeModelClient, reply_text, reply_tools
     from part2_support import synthetic_context
 
     plan, problems, _ = _plan({"base_study_db_id": "S1", "percent": "reduction"})
@@ -460,8 +460,8 @@ def test_the_excluded_entries_add_up_to_the_entries_not_used(registry, args):
 
 
 def test_the_chat_names_the_study_on_every_excluded_line(registry):
-    import chat_presenter as cp
-    from contracts import AnalysisReport
+    from brapi_assistant.chat import chat_presenter as cp
+    from brapi_assistant.contracts import AnalysisReport
 
     r = compare(registry, save(registry, BASE), save(registry, OTHER, study="S2"), percent="reduction", exclude=["G2"])
     claims = [Claim.model_validate(c) for c in r.data["claims"]]
@@ -474,8 +474,8 @@ def test_the_chat_names_the_study_on_every_excluded_line(registry):
 # (C) the percent to one decimal, never "-0.0"; a base under 1e-9 counts as zero.
 
 def test_the_percent_is_shown_to_one_decimal_and_never_as_minus_zero(registry):
-    import chat_presenter as cp
-    from contracts import AnalysisReport
+    from brapi_assistant.chat import chat_presenter as cp
+    from brapi_assistant.contracts import AnalysisReport
 
     base = save(registry, BASE)
     for other, percent, shown in ((save(registry, BASE, study="S2"), "reduction", "0.0"), (save(registry, OTHER, study="S3"), "change", "-45.8")):
@@ -500,7 +500,7 @@ def test_a_base_mean_under_1e_9_counts_as_zero(registry):
 # (D) the planner's words.
 
 def test_the_planner_reads_lower_and_below_as_a_reduction_and_takes_the_base_after_than():
-    import agents.coordinator as co
+    from brapi_assistant.agents import coordinator as co
 
     prompt = " ".join(co.COORDINATOR_SYSTEM_PROMPT.split())
     assert 'The reference study is the control, the earlier harvest, or Y in "X higher/lower than Y".' in prompt
@@ -512,8 +512,8 @@ def test_the_planner_reads_lower_and_below_as_a_reduction_and_takes_the_base_aft
 # test_every_table_argument_of_every_tool_is_checked_before_the_tool_runs and test_a_table_in_any_argument_place_or_list_place_is_checked).
 
 def test_h2_an_incomplete_comparison_makes_the_analysis_incomplete(registry):
-    import agents.analyst as an
-    from contracts import AgentResult
+    from brapi_assistant.agents import analyst as an
+    from brapi_assistant.contracts import AgentResult
 
     base, partial = save(registry, BASE), save(registry, OTHER, study="S2", complete=False)
     args = {"base_artifact_id": base, "other_artifact_id": partial, "base_study_db_id": "S1", "percent": "change", "allow_incomplete": True}
@@ -587,7 +587,7 @@ def test_b2_an_other_table_that_also_holds_the_base_study_is_refused(registry):
 
 
 def test_r2_the_planners_example_is_a_reduction():
-    import agents.coordinator as co
+    from brapi_assistant.agents import coordinator as co
 
     prompt = " ".join(co.COORDINATOR_SYSTEM_PROMPT.split())
     assert ('compare_means(base_study_db_id="<the reference study>", percent="reduction", shared_entries_only=false, or '
@@ -653,8 +653,8 @@ def test_after_n_left_out_counts_only_the_entries_of_that_table(registry):
 
 
 def test_every_planned_comparison_binds_not_only_the_first(registry):
-    import agents.analyst as an
-    import agents.coordinator as co
+    from brapi_assistant.agents import analyst as an
+    from brapi_assistant.agents import coordinator as co
 
     pairs = [("S1", "reduction"), ("S2", "change")]
     steps = [co.DraftStep(step_id=f"step_{i}", agent="analyst", action="compare_means", inputs={"base_study_db_id": b, "percent": p},
@@ -668,7 +668,7 @@ def test_every_planned_comparison_binds_not_only_the_first(registry):
 
 
 def test_the_full_report_shows_the_percent_to_one_decimal_and_no_unit_after_not_available(registry):
-    import run
+    from brapi_assistant import run
 
     def report(result):
         return "\n".join(run.readable_answer([Claim.model_validate(c) for c in result.data["claims"]], registry))
@@ -684,8 +684,8 @@ def test_the_full_report_shows_the_percent_to_one_decimal_and_no_unit_after_not_
 
 
 def test_two_comparisons_with_the_same_counts_get_their_own_tables_and_labels(registry):
-    import chat_presenter as cp
-    from contracts import AnalysisReport
+    from brapi_assistant.chat import chat_presenter as cp
+    from brapi_assistant.contracts import AnalysisReport
 
     base, other = save(registry, BASE), save(registry, OTHER, study="S2")
     one = compare(registry, base, other, percent="reduction", exclude=["Alpha"])                  # G2, G3 used: 44.4 %? no: 2 entries each
@@ -699,8 +699,8 @@ def test_two_comparisons_with_the_same_counts_get_their_own_tables_and_labels(re
 
 
 def test_a_share_that_reaches_the_numeric_block_is_labelled_share_not_percent_change():
-    import chat_presenter as cp
-    from contracts import Denominator
+    from brapi_assistant.chat import chat_presenter as cp
+    from brapi_assistant.contracts import Denominator
 
     share = Claim(claim_id="clm_v2_000000_0001_thr-0000000000_ratio_studyDbId_S1", kind="ratio", value=100 / 3, unit="%",
                   denominator=Denominator(name="entries with a valid value in study S1", n=3), source_artifact_hashes=["a" * 64],
@@ -712,7 +712,7 @@ def test_a_share_that_reaches_the_numeric_block_is_labelled_share_not_percent_ch
 # --- round 5 (Bidhan 2026-10-23, item 12): the round-4 review's findings and gaps ------------------------------------------
 
 def _full_report(registry, result) -> str:
-    import run
+    from brapi_assistant import run
     return "\n".join(run.readable_answer([Claim.model_validate(c) for c in result.data["claims"]], registry))
 
 
@@ -773,7 +773,7 @@ def test_r5_without_shared_entries_n_is_the_base_tables_entries(registry):
 
 def test_r5_a_share_in_the_full_report_never_reads_a_partial_count_as_0_or_100():
     """Gaps M11 and M12: no test read a share in the Full report. One decimal, more only when one would read 0 or 100."""
-    import run
+    from brapi_assistant import run
 
     def share(value):
         return run._percent_text(SimpleNamespace(value=value, transformation="share of the entries with a valid value, in percent"))
@@ -783,8 +783,8 @@ def test_r5_a_share_in_the_full_report_never_reads_a_partial_count_as_0_or_100()
 
 def test_r5_every_entry_left_out_is_named_in_the_label(registry):
     """Gaps M7 and M9: two entries left out are both named, after the comma too."""
-    import chat_presenter as cp
-    from contracts import AnalysisReport
+    from brapi_assistant.chat import chat_presenter as cp
+    from brapi_assistant.contracts import AnalysisReport
 
     result = compare(registry, save(registry, BASE), save(registry, OTHER, study="S2"), percent="reduction", exclude=["Alpha", "Beta"])
     view = SimpleNamespace(execution_status="completed",
@@ -797,8 +797,8 @@ def test_r5_a_zero_percent_keeps_its_unit_and_not_available_has_none(registry):
     """Gaps M10 and M25: a percent of exactly 0 is '0.0 %'; a grouped value that is not available has no unit after its reason."""
     equal = compare(registry, save(registry, [("G1", "Alpha", ["10"])]), save(registry, [("G1", "Alpha", ["10"])], study="S2"))
     assert "**0.0 %**" in _full_report(registry, equal)
-    import run
-    from contracts import Denominator
+    from brapi_assistant import run
+    from brapi_assistant.contracts import Denominator
 
     grouped = [Claim(claim_id=f"clm_000000_0001_mean_{g}", kind="mean", value=value, unit="t/ha", missing_reason=reason,
                      denominator=Denominator(name="valid numeric values", n=n), source_artifact_hashes=["a" * 64],
@@ -810,9 +810,9 @@ def test_r5_a_zero_percent_keeps_its_unit_and_not_available_has_none(registry):
 def test_r5_other_tools_percents_keep_their_digits(registry):
     """Round 5 review, SHOULD-FIX 1 and 2: the one-decimal rule is compare_means' (and a share's in the Full report); another
     tool's percent (T6's heterosis, 0.04321 %) read "0.0 %" there and in the chat's number block. It keeps dev's digits again."""
-    import run
-    import chat_presenter as cp
-    from contracts import Denominator
+    from brapi_assistant import run
+    from brapi_assistant.chat import chat_presenter as cp
+    from brapi_assistant.contracts import Denominator
 
     def claim(value, transformation):
         return Claim(claim_id="clm_v2_000000_0001_het-0000000000_ratio_mph", kind="ratio", value=value, unit="%",

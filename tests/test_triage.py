@@ -39,12 +39,12 @@ from types import SimpleNamespace
 
 import pytest
 
-import app
-import catalog_summary
-import triage
-from app_help import faq_items
-from llm import FakeModelClient, LlmConfigError, ModelProviderError, reply_text, reply_tools
-from run import Models, RunConfig
+from brapi_assistant.ui import app
+from brapi_assistant.catalog import catalog_summary
+from brapi_assistant.chat import triage
+from brapi_assistant.ui.app_help import faq_items
+from brapi_assistant.llm import FakeModelClient, LlmConfigError, ModelProviderError, reply_text, reply_tools
+from brapi_assistant.run import Models, RunConfig
 from test_catalog_summary import seed_catalog
 
 SOURCE = "https://front-door.invalid/brapi/v2"
@@ -337,7 +337,7 @@ class RecordingJob:
 @pytest.fixture
 def chat(tmp_path, monkeypatch):
     """Factories that count what they are asked for, a database transport that records any request, and a run folder."""
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
 
     monkeypatch.setenv("BRAPI_BASE_URL", SOURCE)
     requests: list[object] = []

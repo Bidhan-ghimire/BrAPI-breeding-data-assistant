@@ -96,8 +96,8 @@ from urllib.parse import urlsplit
 import anyio
 import jsonschema
 
-from brapi_client import PART2_DIR
-from contracts import (
+from brapi_assistant.brapi_client import PART2_DIR
+from brapi_assistant.contracts import (
     AgentResult,
     NormalizedMessage,
     StructuredError,
@@ -107,7 +107,7 @@ from contracts import (
     Usage,
     dump_json,
 )
-from mcp_bridge import BridgeError, BridgeTimeout
+from brapi_assistant.mcp.mcp_bridge import BridgeError, BridgeTimeout
 
 __all__ = [
     "LlmSettings", "LlmConfigError", "load_llm_settings", "is_loopback", "REPLY_LIMIT_PARAMS", "REASONING_EFFORTS",
@@ -950,7 +950,7 @@ class _LoopState:
 
 
 def _to_model_tools(schemas: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    from mcp_bridge import to_model_tools
+    from brapi_assistant.mcp.mcp_bridge import to_model_tools
 
     return to_model_tools(schemas)
 
@@ -1352,14 +1352,14 @@ async def smoke(model_kind: Literal["mock", "local"], out_dir: Path, log_fn: Cal
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m llm", description="Model adapter and bounded tool loop — smoke tests.")
+    parser = argparse.ArgumentParser(prog="python -m brapi_assistant.llm", description="Model adapter and bounded tool loop — smoke tests.")
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--mock-model", action="store_true", help="fake model: zero real model requests")
     parser.add_argument("--local", action="store_true", help="the configured LOCAL model (needs LLM_MODEL); never BrAPI")
     parser.add_argument("--out-dir", default=None)
     args = parser.parse_args(argv)
     if not args.smoke or args.mock_model == args.local:
-        print("use: python -m llm --smoke --mock-model   or   python -m llm --smoke --local", file=sys.stderr)
+        print("use: python -m brapi_assistant.llm --smoke --mock-model   or   python -m brapi_assistant.llm --smoke --local", file=sys.stderr)
         return 2
     out_dir = Path(args.out_dir) if args.out_dir else PART2_DIR / "out"
     try:

@@ -5,7 +5,7 @@ import gradio as gr
 from gradio import utils
 from gradio.themes.utils.fonts import FontEncoder
 
-from app_style import build_theme
+from brapi_assistant.ui.app_style import build_theme
 
 
 def test_theme_survives_the_launch_builtin_comparison():

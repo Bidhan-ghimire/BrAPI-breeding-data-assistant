@@ -5,16 +5,15 @@ season_id". Every stop message in catalog_answers.run_catalog_plan and metadata_
 here, so a new stop without a plain line fails this file."""
 import ast
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
-import catalog_answers
-import chat_presenter as cp
-import metadata_answers
-from contracts import AnalysisReport
+from brapi_assistant.catalog import catalog_answers
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.catalog import metadata_answers
+from brapi_assistant.contracts import AnalysisReport
 
-ROOT = Path(__file__).resolve().parents[1]
 ENGINEER_WORDS = ("artifact", "lineage", "hash", "export", "bounded", "entity", "metadata", "json", "scope", "args",
                   "catalog", "registered", "_id", "analyst asks", "handle", "claims")
 
@@ -34,15 +33,15 @@ def _sample(node: ast.AST) -> str | None:
     raise AssertionError(f"unexpected stop message form: {ast.dump(node)}")
 
 
-def _messages(module: str, *helpers: str) -> list[str]:
-    tree = ast.parse((ROOT / module).read_text(encoding="utf-8"))
+def _messages(module: ModuleType, *helpers: str) -> list[str]:
+    tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
     found = [_sample(call.args[0]) for call in ast.walk(tree)
              if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id in helpers and call.args]
     return [message for message in found if message is not None]
 
 
-CATALOG = _messages("catalog_answers.py", "stop", "ValueError", "TimeoutError")   # errors reach stop(str(exc))
-METADATA = _messages("metadata_answers.py", "_clarify")
+CATALOG = _messages(catalog_answers, "stop", "ValueError", "TimeoutError")   # errors reach stop(str(exc))
+METADATA = _messages(metadata_answers, "_clarify")
 
 
 def test_every_stop_message_was_found():

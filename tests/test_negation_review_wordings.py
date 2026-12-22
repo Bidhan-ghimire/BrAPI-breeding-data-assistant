@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-import agents.coordinator as co
+from brapi_assistant.agents import coordinator as co
 
 _ROOT = Path(__file__).resolve().parents[1]
 SPB = co.KnownMetadata(base_url="https://sweetpotatobase.org/brapi/v2", complete=True, variables=[

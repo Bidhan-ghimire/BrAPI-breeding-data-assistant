@@ -9,14 +9,14 @@ from types import SimpleNamespace
 
 import pytest
 
-import analyst_tools as at
-import brapi_client as bc
-import brapi_mcp_server as srv
-import chat_presenter as cp
-import run as ctl
-from artifacts import cell_text
-from cache_store import CacheStore
-from contracts import AnalysisReport, Claim, MeasurementMeta, MetadataFact
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant import brapi_client as bc
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant import run as ctl
+from brapi_assistant.artifacts import cell_text
+from brapi_assistant.cache_store import CacheStore
+from brapi_assistant.contracts import AnalysisReport, Claim, MeasurementMeta, MetadataFact
 from part2_support import part2_config, part2_runtime, seed_synthetic, synthetic_context, synthetic_models
 
 SPB = "https://sweetpotatobase.org/brapi/v2"

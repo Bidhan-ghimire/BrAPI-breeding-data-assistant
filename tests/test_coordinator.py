@@ -16,11 +16,11 @@ import anyio
 import pytest
 from pydantic import ValidationError
 
-import agents.coordinator as co
-import brapi_mcp_server as srv
-from contracts import AnalysisReport, ArtifactManifest, Claim, Denominator, Exclusion, Plan, RetrievalReport, StudyStatusEntry
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.contracts import AnalysisReport, ArtifactManifest, Claim, Denominator, Exclusion, Plan, RetrievalReport, StudyStatusEntry
 from part2_support import SYNTHETIC_BASE
-from llm import Budget, FakeModelClient, reply_text, reply_tools
+from brapi_assistant.llm import Budget, FakeModelClient, reply_text, reply_tools
 from part2_support import synthetic_context
 
 NOW = datetime(2026, 9, 27, 13, 0, 0, tzinfo=timezone.utc)
@@ -407,15 +407,15 @@ _ARG_NAME = re.compile(r"\b([a-z_]+)=")
 
 def _named_tool_arguments(text: str) -> list[tuple[str, str]]:
     """(tool, argument) for every tool(argument=...) written in a text; words that are not tools are skipped."""
-    import analyst_tools as at
-    import brapi_mcp_server as srv
+    from brapi_assistant.analysis import analyst_tools as at
+    from brapi_assistant.mcp import brapi_mcp_server as srv
     tools = {**{n: s.args_model for n, s in srv.TOOLS.items()}, **{n: s.args_model for n, s in at.ANALYST_TOOLS.items()}}
     return [(name, arg) for name, args in _TOOL_CALL.findall(text) if name in tools for arg in _ARG_NAME.findall(args)]
 
 
 def _unknown_arguments(text: str) -> list[tuple[str, str]]:
-    import analyst_tools as at
-    import brapi_mcp_server as srv
+    from brapi_assistant.analysis import analyst_tools as at
+    from brapi_assistant.mcp import brapi_mcp_server as srv
     tools = {**{n: s.args_model for n, s in srv.TOOLS.items()}, **{n: s.args_model for n, s in at.ANALYST_TOOLS.items()}}
     return [(name, arg) for name, arg in _named_tool_arguments(text) if arg not in tools[name].model_fields]
 

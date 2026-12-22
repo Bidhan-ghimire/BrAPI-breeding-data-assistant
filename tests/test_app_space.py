@@ -8,8 +8,8 @@ import sys
 
 import pytest
 
-import app
-from run import PART2_DIR
+from brapi_assistant.ui import app
+from brapi_assistant.run import PART2_DIR
 
 
 APP_SPACE = Path(__file__).resolve().parents[1] / "app_space.py"
@@ -40,6 +40,17 @@ def load_launcher(monkeypatch, *, sdk=None):
     monkeypatch.setitem(sys.modules, spec.name, module)
     spec.loader.exec_module(module)
     return module, calls, ui
+
+
+def test_space_paths_stay_at_project_root(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    module, _, _ = load_launcher(monkeypatch)
+    config = module.space_config("Which studies are available?")
+    root = APP_SPACE.parent
+    assert PART2_DIR == root
+    assert config.access_notes == root / "ACCESS_NOTES.md"
+    assert config.cache_dir == root / "cache" / "space_mcp"
+    assert config.out_dir == root / "out" / "space_mcp"
 
 
 @pytest.mark.parametrize("values,host,auth", [

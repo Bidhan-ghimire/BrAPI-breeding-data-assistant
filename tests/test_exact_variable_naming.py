@@ -4,7 +4,7 @@ over its same-named siblings (P1); and when every matching variable is named exa
 computing percent|CO_331:0000297" also named 78652, 78653, ... ("...|day 1|after harvest|COMP:0000102") by that prefix, so the
 planner asked "More than one trait matches ... Which one?" again after the person typed 76605. Other variables are untouched:
 a variable named only by its name keeps counting unless one of ITS same-named siblings is named exactly. SYNTHETIC metadata."""
-import agents.coordinator as co
+from brapi_assistant.agents import coordinator as co
 
 DRY = co.KnownVariable(variable_id="76605", name="Storage root dry matter content computing percent|CO_331:0000297")
 DRY_DAY1 = co.KnownVariable(variable_id="78652", name="Storage root dry matter content computing percent|day 1|after harvest|COMP:0000102")

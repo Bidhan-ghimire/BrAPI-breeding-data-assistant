@@ -15,13 +15,13 @@ from types import SimpleNamespace
 import anyio
 import pytest
 
-import agents.analyst as an
-import agents.coordinator as co
-import analyst_tools as at
-import brapi_mcp_server as srv
-import chat_presenter as cp
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim, MeasurementMeta, ToolResult
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim, MeasurementMeta, ToolResult
 from part2_support import SYNTHETIC_BASE, synthetic_context
 
 E15 = {r["sub_id"]: r["question"] for r in json.loads((Path(__file__).resolve().parents[1] / "eval" / "benchmark" / "spb_subquestions.json")
@@ -220,7 +220,7 @@ def test_every_number_the_answer_shows_is_backed_by_a_claim(tmp_path):
     ctx = synthetic_context(cache_dir=tmp_path / "cache", out_dir=tmp_path / "out", run_id="run_plot_h2_backed")
     r = h2(ctx.registry, [save(ctx.registry, rows_of(s, v)) for s, v in two_sites().items()], offspring_prefixes=["OFF-"])
     shown = answer(ctx, claims(r))
-    spec = importlib.util.spec_from_file_location("_bench_for_plot_h2", Path(at.__file__).resolve().parent / "eval" / "benchmark.py")
+    spec = importlib.util.spec_from_file_location("_bench_for_plot_h2", Path(__file__).resolve().parents[1] / "eval" / "benchmark.py")
     bench = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = bench
     spec.loader.exec_module(bench)

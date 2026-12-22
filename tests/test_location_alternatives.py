@@ -2,9 +2,9 @@
 from copy import deepcopy
 from types import SimpleNamespace
 
-import app
-from agents.coordinator import KnownMetadata, KnownStudy
-from run import CLARIFY_PROMPT, RunConfig
+from brapi_assistant.ui import app
+from brapi_assistant.agents.coordinator import KnownMetadata, KnownStudy
+from brapi_assistant.run import CLARIFY_PROMPT, RunConfig
 
 
 def test_unknown_place_clarification_labels_popular_locations_as_alternatives():

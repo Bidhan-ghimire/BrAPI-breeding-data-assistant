@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
-import run as ctl
-from agents.retriever import ApprovedTools
-from contracts import FetchManifest, RunResult, ToolResult
-from llm import FakeModelClient, ModelProviderError, reply_text, reply_tools
-from mcp_bridge import McpTools
+from brapi_assistant import run as ctl
+from brapi_assistant.agents.retriever import ApprovedTools
+from brapi_assistant.contracts import FetchManifest, RunResult, ToolResult
+from brapi_assistant.llm import FakeModelClient, ModelProviderError, reply_text, reply_tools
+from brapi_assistant.mcp.mcp_bridge import McpTools
 from part2_support import SYNTHETIC_BASE, part2_config, part2_runtime, synthetic_context, synthetic_models, synthetic_plan_draft
 
 
@@ -130,7 +130,7 @@ class _FakeLiveServer:
         self.calls = []
 
     def __call__(self, req):
-        from brapi_client import TransportResponse
+        from brapi_assistant.brapi_client import TransportResponse
         from part2_support import load_fixture
         endpoint = req.url[len(LIVE_BASE):]
         self.calls.append((endpoint, dict(req.params)))
@@ -147,8 +147,8 @@ def _live_cfg(tmp_path: Path, **over) -> ctl.RunConfig:
 
 
 def test_a_live_run_sends_only_what_the_human_approved_after_the_approve(tmp_path, monkeypatch, capsys):
-    import brapi_client as bc
-    from cache_store import CacheStore
+    from brapi_assistant import brapi_client as bc
+    from brapi_assistant.cache_store import CacheStore
     from part2_support import seed_fixture
 
     monkeypatch.setenv("BRAPI_MODE", "live")
@@ -250,9 +250,9 @@ def test_waiting_for_a_person_does_not_use_the_runs_time_budget(tmp_path, monkey
 def test_the_readable_answer_names_each_id_from_the_fetched_table(tmp_path):
     """Runs 204101 and 204423 (2026-09-29): the 10 study IDs and the 136 locations were only in the claims table, and no name was
     shown. The readable answer is written by code: each ID with the names beside it in the SAME fetched table."""
-    import analyst_tools as at
-    import brapi_mcp_server as srv
-    from contracts import Claim
+    from brapi_assistant.analysis import analyst_tools as at
+    from brapi_assistant.mcp import brapi_mcp_server as srv
+    from brapi_assistant.contracts import Claim
 
     ctx = synthetic_context(cache_dir=tmp_path / "cache", out_dir=tmp_path / "out", run_id="run_readable")
     studies = srv.dispatch(ctx, "export_metadata", {"entity": "studies"}).artifact_ids[0]
@@ -286,7 +286,7 @@ def test_the_planner_sees_its_earlier_question_when_the_person_answers(tmp_path)
 def test_the_approval_screen_asks_the_person_to_check_a_judged_scope():
     """Bidhan, 2026-09-29: 'study', 'studies' or 'stdy' - with a person at the approval screen the planner's judgment stands, and
     the screen asks the person to check a several-study scope that the question never spelled out."""
-    from agents.coordinator import KnownMetadata, KnownStudy
+    from brapi_assistant.agents.coordinator import KnownMetadata, KnownStudy
 
     two = KnownMetadata(base_url="https://live.invalid/brapi/v2", complete=True,
                         studies=[KnownStudy(study_id="S1", name="first"), KnownStudy(study_id="S2", name="second")])
@@ -465,8 +465,8 @@ def test_every_console_message_survives_the_code_page(monkeypatch):
 def test_the_run_prints_only_through_console_say():
     """Every console message of a run goes through console.say; a bare print() of model or person text could bring the crash back.
     Review of the fix: the coordinator's question (coordination_runtime.py) was still printed bare."""
-    import coordination_runtime
-    import console
+    from brapi_assistant.agents import coordination_runtime
+    from brapi_assistant import console
     for module in (ctl, coordination_runtime):
         assert "print(" not in Path(module.__file__).read_text(encoding="utf-8"), module.__name__
     assert Path(console.__file__).read_text(encoding="utf-8").count("print(") == 1
@@ -476,7 +476,7 @@ def test_the_coordinators_question_with_a_character_the_console_cannot_hold(tmp_
     """Review of the fix: an agent-led run without --auto (the app, the CLI, the harness) whose coordinator asks a question holding
     U+2265 failed in the next-step state, the same crash one file over. The question now reaches the console with a "?"."""
     from dataclasses import replace
-    from llm import FakeModelClient, reply_text
+    from brapi_assistant.llm import FakeModelClient, reply_text
     from synthetic_support import hosted_config
     for key, value in (("BRAPI_MODE", "live"), ("BRAPI_BASE_URL", "https://synthetic.invalid/brapi/v2"), ("LLM_ALLOW_REMOTE", "true"),
                        ("LLM_API_KEY", "synthetic-regression-placeholder"), ("PART2_IGNORE_DOTENV", "true")):

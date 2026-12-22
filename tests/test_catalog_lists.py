@@ -34,15 +34,15 @@ from pathlib import Path
 
 import pytest
 
-import app
-import catalog_lists
-import run as ctl
-import triage
-from agents.coordinator import KnownMetadata, KnownStudy, KnownVariable
-from app_help import faq_items
-from brapi_client import TransportResponse
-from cache_store import CacheStore
-from llm import FakeModelClient, reply_text
+from brapi_assistant.ui import app
+from brapi_assistant.catalog import catalog_lists
+from brapi_assistant import run as ctl
+from brapi_assistant.chat import triage
+from brapi_assistant.agents.coordinator import KnownMetadata, KnownStudy, KnownVariable
+from brapi_assistant.ui.app_help import faq_items
+from brapi_assistant.brapi_client import TransportResponse
+from brapi_assistant.cache_store import CacheStore
+from brapi_assistant.llm import FakeModelClient, reply_text
 from part2_support import load_fixture, seed_fixture
 
 LIVE = "https://lists.invalid/brapi/v2"
@@ -117,7 +117,7 @@ class Models:
 
 @pytest.fixture
 def lists(tmp_path, monkeypatch):
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
 
     monkeypatch.setenv("BRAPI_MODE", "live")
     monkeypatch.setenv("BRAPI_BASE_URL", LIVE)
@@ -640,7 +640,7 @@ def test_the_list_and_the_count_of_one_season_agree_on_the_same_rows():
     """Review 2026-10-19: the list ignored case and spaces, the count (catalog_answers) matches the recorded text exactly.
     Now the list matches one recorded name exactly too; the same rows give the same studies."""
     import json as _json
-    import catalog_answers
+    from brapi_assistant.catalog import catalog_answers
     rows = [{"studyDbId": f"S{i}", "studyName": f"T{i}", "seasons": _json.dumps(seasons)} for i, seasons in enumerate(
         [["2026"], ["2025", "2026"], [" 2026"], ["12026"], ["Fall"], ["FALL"], ["fall"], ["2026 rainy"], ["Wet"]])]
     metadata = KnownMetadata.from_rows(rows, [], base_url=LIVE, complete=True)

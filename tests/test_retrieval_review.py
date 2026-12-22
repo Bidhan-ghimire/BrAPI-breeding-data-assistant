@@ -12,9 +12,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from artifacts import ArtifactError, ArtifactRegistry
-from contracts import MeasurementMeta, Plan, RetrievalReport
-from retrieval_review import _cell, review_snapshot, verify_reviewed_tables
+from brapi_assistant.artifacts import ArtifactError, ArtifactRegistry
+from brapi_assistant.contracts import MeasurementMeta, Plan, RetrievalReport
+from brapi_assistant.retrieval_review import _cell, review_snapshot, verify_reviewed_tables
 
 
 BASE = "https://review-test.invalid/brapi/v2"

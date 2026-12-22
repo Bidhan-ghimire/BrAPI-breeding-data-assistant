@@ -14,10 +14,10 @@ import pytest
 from mcp import ClientSession
 
 from synthetic_support import hosted_config, synthetic_models
-import coordination_runtime
-import run as ctl
-from contracts import AnalysisReport, Claim, Denominator, RunResult
-from llm import FakeModelClient, reply_text
+from brapi_assistant.agents import coordination_runtime
+from brapi_assistant import run as ctl
+from brapi_assistant.contracts import AnalysisReport, Claim, Denominator, RunResult
+from brapi_assistant.llm import FakeModelClient, reply_text
 
 
 QUESTION = "For synthetic study S1, give mean yield and clone means with n."

@@ -8,12 +8,12 @@ from types import SimpleNamespace
 import anyio
 import pytest
 
-import catalog_answers as ca
-from brapi_mcp_server import build_context
-from contracts import Plan, PlanStep, ResolvedScope, RetrievalReport, ToolResult
+from brapi_assistant.catalog import catalog_answers as ca
+from brapi_assistant.mcp.brapi_mcp_server import build_context
+from brapi_assistant.contracts import Plan, PlanStep, ResolvedScope, RetrievalReport, ToolResult
 from part2_support import SYNTHETIC_BASE
-from llm import Budget
-from mcp_bridge import McpTools
+from brapi_assistant.llm import Budget
+from brapi_assistant.mcp.mcp_bridge import McpTools
 from part2_support import analysis_service, synthetic_context
 
 

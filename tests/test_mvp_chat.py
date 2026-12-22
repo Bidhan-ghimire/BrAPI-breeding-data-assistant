@@ -1,9 +1,9 @@
 """Display hints and chat settings, using synthetic metadata only."""
 from types import SimpleNamespace
 import pytest
-import app
-from agents.coordinator import KnownMetadata, KnownStudy
-from run import CATALOG_PROMPT, CLARIFY_PROMPT, RunConfig
+from brapi_assistant.ui import app
+from brapi_assistant.agents.coordinator import KnownMetadata, KnownStudy
+from brapi_assistant.run import CATALOG_PROMPT, CLARIFY_PROMPT, RunConfig
 
 
 def test_chat_defaults_fit_slow_server(monkeypatch):

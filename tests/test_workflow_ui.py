@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import app
-from run import CATALOG_PROMPT, DATA_REVIEW_PROMPT, RETRIEVER_PROMPT
+from brapi_assistant.ui import app
+from brapi_assistant.run import CATALOG_PROMPT, DATA_REVIEW_PROMPT, RETRIEVER_PROMPT
 
 
 def waiting_job(prompt: str) -> app.Job:

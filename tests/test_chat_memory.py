@@ -31,17 +31,17 @@ from types import SimpleNamespace
 
 import pytest
 
-import app
-import catalog_summary
-import chat_memory
-import chat_presenter
-import run as ctl
-from agents.coordinator import (FOLLOW_UP_LABEL, FOLLOW_UP_NOTE, KnownMetadata, KnownStudy, KnownVariable, _user_message,
+from brapi_assistant.ui import app
+from brapi_assistant.catalog import catalog_summary
+from brapi_assistant.chat import chat_memory
+from brapi_assistant.chat import chat_presenter
+from brapi_assistant import run as ctl
+from brapi_assistant.agents.coordinator import (FOLLOW_UP_LABEL, FOLLOW_UP_NOTE, KnownMetadata, KnownStudy, KnownVariable, _user_message,
                                 add_clarification, add_follow_up, clarifications_given, find_candidates, latest_words,
                                 person_words)
-from brapi_client import TransportResponse
-from cache_store import CacheStore
-from llm import FakeModelClient, reply_text
+from brapi_assistant.brapi_client import TransportResponse
+from brapi_assistant.cache_store import CacheStore
+from brapi_assistant.llm import FakeModelClient, reply_text
 from part2_support import load_fixture, part2_runtime, seed_fixture, synthetic_models
 
 LIVE_BASE = "https://memory.invalid/brapi/v2"
@@ -70,7 +70,7 @@ class FakeLiveServer:
 @pytest.fixture
 def live(tmp_path, monkeypatch):
     """Live settings for this test only, the synthetic catalogs cached, a fake server, and the app's factories."""
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
 
     monkeypatch.setenv("BRAPI_MODE", "live")
     monkeypatch.setenv("BRAPI_BASE_URL", LIVE_BASE)

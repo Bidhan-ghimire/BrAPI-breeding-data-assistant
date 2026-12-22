@@ -1,9 +1,9 @@
 """Timing caveats describe saved evidence; zero values remain valid measurements."""
 import pytest
 
-from analyst_tools import dispatch_analyst
-from artifacts import ArtifactRegistry
-from contracts import MeasurementMeta
+from brapi_assistant.analysis.analyst_tools import dispatch_analyst
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import MeasurementMeta
 
 
 def sample(tmp_path, rows, *, timepoint=None, kind="observations"):

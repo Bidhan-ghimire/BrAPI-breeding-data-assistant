@@ -45,9 +45,9 @@ from typing import Any, Callable, Iterable, Literal, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
-from artifacts import ArtifactError, ArtifactRegistry
-from contracts import ArtifactId, ArtifactManifest, Claim, Denominator, Exclusion, ToolError, ToolResult, unknown_metadata
-import pvalues
+from brapi_assistant.artifacts import ArtifactError, ArtifactRegistry
+from brapi_assistant.contracts import ArtifactId, ArtifactManifest, Claim, Denominator, Exclusion, ToolError, ToolResult, unknown_metadata
+from brapi_assistant.analysis import pvalues
 
 __all__ = [
     "MISSING_TOKENS", "PLOTTING_ENABLED", "AnalystError", "classify_value", "ANALYST_TOOLS", "ANALYST_TOOL_NAMES",

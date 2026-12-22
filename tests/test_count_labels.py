@@ -8,10 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import analyst_tools as at
-import chat_presenter as cp
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim
 from part2_support import SYNTHETIC_BASE
 from test_analyst_tools import call, claims_of, register
 

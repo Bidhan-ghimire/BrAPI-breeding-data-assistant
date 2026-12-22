@@ -15,16 +15,16 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-import run as ctl
-from agents.analyst import FIXTURE_DIR as ANALYST_FIXTURES, load_analyst_script
-from agents.coordinator import KnownMetadata, find_candidates
-from agents.retriever import load_model_script
-from brapi_client import PART2_DIR, Settings
-from brapi_mcp_server import ToolContext, build_context
-from cache_store import CacheEntry, CacheIdentity, CacheStore, sha256_bytes
-from contracts import FetchApproval
-from llm import FakeModelClient, reply_text
-from run import Models
+from brapi_assistant import run as ctl
+from brapi_assistant.agents.analyst import FIXTURE_DIR as ANALYST_FIXTURES, load_analyst_script
+from brapi_assistant.agents.coordinator import KnownMetadata, find_candidates
+from brapi_assistant.agents.retriever import load_model_script
+from brapi_assistant.brapi_client import PART2_DIR, Settings
+from brapi_assistant.mcp.brapi_mcp_server import ToolContext, build_context
+from brapi_assistant.cache_store import CacheEntry, CacheIdentity, CacheStore, sha256_bytes
+from brapi_assistant.contracts import FetchApproval
+from brapi_assistant.llm import FakeModelClient, reply_text
+from brapi_assistant.run import Models
 
 # --- from part2/explore_cassavabase.py ---------------------------------------------------
 SYNTHETIC_BASE = "https://synthetic.invalid/brapi/v2"      # .invalid is reserved: it can never resolve
@@ -229,9 +229,9 @@ def async_returning(value: Any):
 def part2_memory_default(monkeypatch) -> None:
     """part2's McpTools.memory(ctx) served brapi_mcp_server.build_server(ctx). The release requires a server_factory;
     this names the release's shared service through a patchable brapi_mcp_server.build_server, as part2 had."""
-    import brapi_mcp_server as srv
-    from breeding_mcp_server import BreedingMcpService
-    from mcp_bridge import McpTools
+    from brapi_assistant.mcp import brapi_mcp_server as srv
+    from brapi_assistant.mcp.breeding_mcp_server import BreedingMcpService
+    from brapi_assistant.mcp.mcp_bridge import McpTools
 
     monkeypatch.setattr(srv, "build_server", lambda ctx: BreedingMcpService(ctx).server, raising=False)
     memory = McpTools.memory.__func__
@@ -244,7 +244,7 @@ def part2_memory_default(monkeypatch) -> None:
 
 async def analysis_service(ctx: ToolContext, artifact_ids: list[str]):
     """part2's build_analyst_server(registry, ids): the release's shared service, moved to its analysis stage."""
-    from breeding_mcp_server import BreedingMcpService
+    from brapi_assistant.mcp.breeding_mcp_server import BreedingMcpService
 
     service = BreedingMcpService(ctx)
     await service.suspend()

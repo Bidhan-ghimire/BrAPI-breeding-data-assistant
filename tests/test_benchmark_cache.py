@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from cache_store import CacheStore
+from brapi_assistant.cache_store import CacheStore
 from part2_support import seed_fixture
 from test_eval_harness import LIVE_BASE, FakeLiveServer, snapshot
 
@@ -36,7 +36,7 @@ SUBS = [sub("S1.1", ["S1"], [("fresh root yield", None)]), sub("S1.2", ["S1"], [
 
 @pytest.fixture
 def live(tmp_path, monkeypatch):
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
 
     monkeypatch.setenv("BRAPI_MODE", "live")
     monkeypatch.setenv("BRAPI_BASE_URL", LIVE_BASE)
@@ -122,7 +122,7 @@ class TwoPageStudyServer(StudyServer):
     def __call__(self, req):
         import json
 
-        from brapi_client import TransportResponse
+        from brapi_assistant.brapi_client import TransportResponse
         from part2_support import load_fixture
 
         endpoint = req.url[len(LIVE_BASE):]
@@ -144,9 +144,9 @@ def test_the_cache_holds_both_pages_a_run_reads(live, tmp_path, monkeypatch):
     report names the number; the code-made approval allows three attempts per request and 3 hours per page at that many pages."""
     from datetime import timedelta
 
-    import app
-    import brapi_client as bc
-    import run
+    from brapi_assistant.ui import app
+    from brapi_assistant import brapi_client as bc
+    from brapi_assistant import run
 
     server = TwoPageStudyServer()
     monkeypatch.setattr(bc, "RequestsTransport", lambda: server)

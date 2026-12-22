@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import pytest
 
-import agents.analyst as analyst
-import agents.retriever as retriever
-import analyst_tools as at
-import brapi_mcp_server as srv
-from artifacts import ArtifactRegistry
-from contracts import AgentResult, CollectionResult, MeasurementMeta, ToolResult
+from brapi_assistant.agents import analyst
+from brapi_assistant.agents import retriever
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AgentResult, CollectionResult, MeasurementMeta, ToolResult
 from part2_support import SYNTHETIC_BASE
 from part2_support import synthetic_context
 

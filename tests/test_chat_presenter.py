@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import analyst_tools as at
-import brapi_mcp_server as srv
-import chat_presenter as cp
-from contracts import AnalysisReport, Claim, FetchManifest, Plan, PlanStep, ResolvedScope
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant.contracts import AnalysisReport, Claim, FetchManifest, Plan, PlanStep, ResolvedScope
 from part2_support import synthetic_context
 
 

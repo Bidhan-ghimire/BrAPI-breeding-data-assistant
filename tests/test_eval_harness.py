@@ -34,12 +34,12 @@ from pathlib import Path
 
 import pytest
 
-import app
-import catalog_summary
-import run as ctl
-from brapi_client import TransportResponse
-from cache_store import CacheStore
-from llm import FakeModelClient, reply_text
+from brapi_assistant.ui import app
+from brapi_assistant.catalog import catalog_summary
+from brapi_assistant import run as ctl
+from brapi_assistant.brapi_client import TransportResponse
+from brapi_assistant.cache_store import CacheStore
+from brapi_assistant.llm import FakeModelClient, reply_text
 from part2_support import load_fixture, part2_runtime, seed_fixture, synthetic_models
 
 HARNESS = Path(__file__).resolve().parents[1] / "eval" / "harness.py"
@@ -78,7 +78,7 @@ class FakeLiveServer:
 def place(tmp_path, monkeypatch):
     """Live settings for this test only, a source cache holding the synthetic catalogs and measurements, reviewed access
     notes, a fake server that records requests, and the app's own settings for a question."""
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
 
     monkeypatch.setenv("BRAPI_MODE", "live")
     monkeypatch.setenv("BRAPI_BASE_URL", LIVE_BASE)
@@ -258,7 +258,7 @@ def test_a_run_the_chat_stopped_waiting_for_is_ended_and_requests_stay_refused_w
     its next request reached the server. Now every run the chat starts is known, ended, and waited for; while one still
     goes on, requests stay refused."""
     import threading
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
     place.seed(*FIXTURES)
     release = threading.Event()
     real_next_event, real_run = app.Job.next_event, app.Job._run
@@ -304,7 +304,7 @@ def test_a_request_the_copy_cannot_answer_is_refused_unless_allowed(place, allow
         assert place.server.calls == ["/observationunits"] and row["live_attempts"] == 1 and row["refused_requests"] == 0
     else:
         assert place.server.calls == [] and row["refused_requests"] >= 1
-    import brapi_client as bc
+    from brapi_assistant import brapi_client as bc
     assert bc.RequestsTransport is not harness.RefusingTransport                     # the transport is put back
 
 
@@ -432,7 +432,7 @@ def test_numbers_recorded_inside_the_run_no_longer_count(place, monkeypatch):
     the harness scored a pass. Now only the answer the person sees counts; the claims stay in results.json for reading."""
     from types import SimpleNamespace
     import shutil
-    from contracts import Claim, Denominator
+    from brapi_assistant.contracts import Claim, Denominator
 
     place.seed(*FIXTURES)
     copy = place.root / "copy"
@@ -463,7 +463,7 @@ def test_every_answer_of_a_run_that_did_not_complete_is_no_answer(status):
     """chat_presenter.answer_summary for a run that did not complete: its reasons can carry a model's words without a mark
     ("coordinator stopped the run: ..."; review, 2026-10-16), so nothing in it is scored."""
     from types import SimpleNamespace
-    from chat_presenter import answer_summary
+    from brapi_assistant.chat.chat_presenter import answer_summary
 
     shown = answer_summary(SimpleNamespace(execution_status=status, analysis=None, retrieval=None,
                                            notes=["coordinator stopped the run: the total is 22 trait names"]))
@@ -554,8 +554,8 @@ def test_the_runs_model_logs_are_read_one_reply_per_assistant_line(tmp_path):
 def test_the_front_doors_replies_are_counted_without_changing_its_request(tmp_path, monkeypatch):
     import anthropic
     import httpx2
-    import llm
-    import triage
+    from brapi_assistant import llm
+    from brapi_assistant.chat import triage
 
     for name in ("SPACE_ID", *llm.ANTHROPIC_REFUSED_ENV):
         monkeypatch.delenv(name, raising=False)
@@ -604,7 +604,7 @@ def test_the_table_shows_tokens_and_cost_and_the_report_adds_them_up():
 
 
 def test_a_front_door_replys_counts_reach_its_row_and_the_total(place):
-    from contracts import Usage
+    from brapi_assistant.contracts import Usage
 
     place.seed(*FIXTURES)
     reply = reply_text(json.dumps({"label": "catalog_question", "reason": "scripted", "reply": ""}), model="gpt-6-luna-2026-09-30",

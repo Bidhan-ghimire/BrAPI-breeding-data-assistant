@@ -1,7 +1,7 @@
 """Configuration isolation: real local secrets are never opened by the offline suite."""
 import pytest
-import brapi_client
-import llm
+from brapi_assistant import brapi_client
+from brapi_assistant import llm
 
 
 @pytest.mark.parametrize("loader", [brapi_client.load_settings, llm.load_llm_settings])

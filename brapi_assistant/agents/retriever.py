@@ -20,9 +20,9 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from brapi_client import PART2_DIR
-from brapi_mcp_server import ExportMetadataArgs, ToolContext
-from contracts import (
+from brapi_assistant.brapi_client import PART2_DIR
+from brapi_assistant.mcp.brapi_mcp_server import ExportMetadataArgs, ToolContext
+from brapi_assistant.contracts import (
     AgentResult,
     ArtifactManifest,
     EntityKind,
@@ -34,8 +34,8 @@ from contracts import (
     ToolError,
     ToolResult,
 )
-from llm import FETCH_TOOLS, PLAN_DONE_ENDED, Budget, FakeModelClient, ModelClient, reply_text, reply_tools, run_agent_loop
-from mcp_bridge import McpTools
+from brapi_assistant.llm import FETCH_TOOLS, PLAN_DONE_ENDED, Budget, FakeModelClient, ModelClient, reply_text, reply_tools, run_agent_loop
+from brapi_assistant.mcp.mcp_bridge import McpTools
 
 __all__ = [
     "RETRIEVER_TOOLS", "RETRIEVER_SYSTEM_PROMPT", "RetrieverPayload", "ApprovedTools", "run_retriever",

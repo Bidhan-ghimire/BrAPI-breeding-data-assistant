@@ -16,14 +16,14 @@ from types import SimpleNamespace
 
 import pytest
 
-import agents.analyst as an
-import agents.coordinator as co
-import analyst_tools as at
-import brapi_mcp_server as srv
-import chat_presenter as cp
-import contracts as c
-from artifacts import ArtifactRegistry
-from contracts import AnalysisReport, Claim, MeasurementMeta
+from brapi_assistant.agents import analyst as an
+from brapi_assistant.agents import coordinator as co
+from brapi_assistant.analysis import analyst_tools as at
+from brapi_assistant.mcp import brapi_mcp_server as srv
+from brapi_assistant.chat import chat_presenter as cp
+from brapi_assistant import contracts as c
+from brapi_assistant.artifacts import ArtifactRegistry
+from brapi_assistant.contracts import AnalysisReport, Claim, MeasurementMeta
 from part2_support import SYNTHETIC_BASE, synthetic_context
 
 SWEETPOTATO = {"cc": [28.5, 21.7, 23.0], "fc": [14.9, 10.6, 13.1], "ff": [41.8, 39.2, 28.0], "oo": [38.2, 40.4, 32.1]}   # agricolae, virus
@@ -449,7 +449,7 @@ HEADLINE = ("entry-mean heritability H2", "genotype variance sigma2 g", "error v
 
 def test_the_coordinators_view_holds_the_headline_numbers_of_one_trial(registry):
     """A40.5: the coordinator sees 20 claims; H2 was claim 23 of 23 and never reached it, so the run stopped."""
-    import coordination_runtime as cr
+    from brapi_assistant.agents import coordination_runtime as cr
     r = anova(registry, save(registry, plots(RICE, drop=(("50", 2),))))
     assert len(claims(r)) > cr.VIEW_CLAIMS
     seen = {k.transformation.split(" | ")[0] for k in cr._view_claims(claims(r), set())}
@@ -458,7 +458,7 @@ def test_the_coordinators_view_holds_the_headline_numbers_of_one_trial(registry)
 
 def test_the_coordinators_view_holds_every_trials_headline_numbers(registry):
     """E16.1-E16.5: two or more anova_trial calls; the view held only the first study's claims, so the run stopped."""
-    import coordination_runtime as cr
+    from brapi_assistant.agents import coordination_runtime as cr
     first = anova(registry, save(registry, plots(RICE, drop=(("50", 2),)), study="S1"))
     second = anova(registry, save(registry, plots(RICE, drop=(("75", 3),)), study="S2"))
     third = anova(registry, save(registry, plots(RICE), study="S3"))
@@ -483,7 +483,7 @@ def test_missing_plots_are_labelled_as_the_sequential_ols_fit(tmp_path):
 
 def test_mixed_calls_keep_each_trials_mean_squares_in_view(registry):
     """Review: E16.2 (2 anova_trial + 2 numeric_summary calls) lost MS of entry from the coordinator's view."""
-    import coordination_runtime as cr
+    from brapi_assistant.agents import coordination_runtime as cr
     all_claims = []
     for study, drop in (("S1", (("50", 2),)), ("S2", (("75", 3),))):
         tid = save(registry, plots(RICE, drop=drop), study=study)

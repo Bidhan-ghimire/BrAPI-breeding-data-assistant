@@ -37,8 +37,8 @@ from typing import Any, Callable, Iterable
 sys.path.insert(0, str(Path(__file__).resolve().parent))           # the harness beside this file
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))    # the app
 import harness  # noqa: E402
-import triage  # noqa: E402
-from console import say  # noqa: E402
+from brapi_assistant.chat import triage  # noqa: E402
+from brapi_assistant.console import say  # noqa: E402
 
 SUBQUESTIONS = Path(__file__).resolve().parent / "benchmark" / "spb_subquestions.json"
 RESULTS = harness.RESULTS

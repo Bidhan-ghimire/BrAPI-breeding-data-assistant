@@ -19,6 +19,30 @@ Issues and pull requests are public. Use invented examples or data you have
 permission to share. Keep credentials, private trials, chat logs, cached
 records and full reports out of posts and commits.
 
+## Find the code
+
+[app_space.py](app_space.py) launches the Hugging Face app. Keep it at the
+project root alongside the [brapi_assistant](brapi_assistant/) package.
+[run.py](brapi_assistant/run.py) controls a run, [brapi_client.py](brapi_assistant/brapi_client.py)
+talks to the database, and [llm.py](brapi_assistant/llm.py) connects to the model.
+
+| Package | What it contains |
+| --- | --- |
+| [agents](brapi_assistant/agents/) | Coordinator, Retriever, Analyst and plan permissions |
+| [analysis](brapi_assistant/analysis/) | Calculations and statistical tools |
+| [catalog](brapi_assistant/catalog/) | Catalog summaries, lists, counts and metadata |
+| [chat](brapi_assistant/chat/) | Conversation state, routing and answers |
+| [mcp](brapi_assistant/mcp/) | MCP servers and client connections |
+| [ui](brapi_assistant/ui/) | Gradio interface, help and styling |
+
+Import modules by their package names, for example `from brapi_assistant.ui import app`.
+Run the two offline helpers from the repository root with the project interpreter.
+
+```sh
+python -m brapi_assistant.llm --smoke --mock-model
+python -m brapi_assistant.analysis.analyst_tools
+```
+
 ## Make a change
 
 Fork the repository on GitHub and clone your fork. In the clone, start a
