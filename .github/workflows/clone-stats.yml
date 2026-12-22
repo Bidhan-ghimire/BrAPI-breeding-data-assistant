@@ -1,0 +1,63 @@
+name: Track GitHub clones
+
+"on":
+  schedule:
+    - cron: "23 7 * * *"  # Daily at 07:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clone-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'Bidhan-ghimire/BrAPI-breeding-data-assistant' && github.ref == 'refs/heads/codex/initial-release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Fine-grained token limited to this repository, Administration read-only.
+      - name: Read daily clone counts
+        env:
+          GH_TOKEN: ${{ secrets.CLONE_TRAFFIC_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Add CLONE_TRAFFIC_TOKEN to Actions secrets with Administration read access."
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/traffic/clones?per=day" > traffic.json
+
+      # Use the API instead of checkout so tracking does not clone this repo.
+      - name: Update the history and badge together on clone-stats
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          raw="Accept: application/vnd.github.raw+json"
+          gh api -H "$raw" "$api/contents/.github/scripts/clone_stats.py?ref=$GITHUB_SHA" > clone_stats.py
+          head=$(gh api "$api/git/ref/heads/clone-stats" --jq .object.sha)
+          gh api -H "$raw" "$api/contents/clones.csv?ref=$head" > previous.csv
+          gh api -H "$raw" "$api/contents/clones.svg?ref=$head" > previous.svg
+          python3 -I clone_stats.py
+          if cmp -s previous.csv clones.csv && cmp -s previous.svg clones.svg; then
+            echo "Already up to date."
+            exit 0
+          fi
+
+          # expectedHeadOid prevents overwriting a concurrent update.
+          gh api graphql -f query='
+            mutation($repo: String!, $head: GitObjectID!, $csv: Base64String!, $svg: Base64String!) {
+              createCommitOnBranch(input: {
+                branch: {repositoryNameWithOwner: $repo, branchName: "clone-stats"}
+                expectedHeadOid: $head
+                message: {headline: "Refresh GitHub clone counts"}
+                fileChanges: {additions: [
+                  {path: "clones.csv", contents: $csv},
+                  {path: "clones.svg", contents: $svg}
+                ]}
+              }) { commit { url } }
+            }' -f repo="$GITHUB_REPOSITORY" -f head="$head" \
+            -f csv="$(base64 -w0 clones.csv)" -f svg="$(base64 -w0 clones.svg)" \
+            --jq .data.createCommitOnBranch.commit.url

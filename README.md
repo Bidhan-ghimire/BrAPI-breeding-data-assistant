@@ -1,5 +1,7 @@
 # BreedAPI Data Assistant
 
+[![GitHub clones since Dec 8, 2026](https://raw.githubusercontent.com/Bidhan-ghimire/BrAPI-breeding-data-assistant/clone-stats/clones.svg)](https://github.com/Bidhan-ghimire/BrAPI-breeding-data-assistant/blob/clone-stats/clones.csv)
+
 ![Workflow showing the Coordinator, Data Retriever and Data Analyst agents, MCP, BrAPI-compliant databases, and human-in-the-loop verification](docs/images/workflow.png)
 
 **Ask questions about breeding data in everyday language. Review the evidence before using the answer.**
