@@ -1,0 +1,52 @@
+name: Bug report
+description: Report an incorrect result, missing data or a problem using the assistant.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Use invented examples or public data you can share.
+        Leave out credentials, private trial records, chat logs and full reports.
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where did this happen?
+      options:
+        - Hugging Face demo
+        - Local app
+        - MCP client
+        - Offline tests
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and setup
+      description: For the demo, give the date and browser. For a local run, include the tag or commit, OS and Python version if known.
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Give the question or command, the steps you took and where the problem appeared.
+      placeholder: |
+        1. Ask for the mean yield in a study with two recorded values, 0 and 12 kg.
+        2. Approve the request and check the row count in the preview.
+        3. Continue to analysis and inspect the result.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: For a calculation, include the units and how you checked the answer.
+      placeholder: Both values count. The mean should be (0 + 12) / 2 = 6 kg.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include the observed count, result or a short error message with private details removed.
+    validations:
+      required: true
