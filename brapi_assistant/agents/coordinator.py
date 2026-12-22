@@ -43,7 +43,8 @@ from typing import Any, Callable, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from brapi_assistant.artifacts import ArtifactRegistry
-from brapi_assistant.contracts import unknown_metadata  # one rule for an unknown catalog field
+from brapi_assistant.catalog.measurement_units import resolve_unit, unit_label
+from brapi_assistant.contracts import MeasurementMeta, UnitEvidence, unknown_metadata
 from brapi_assistant.contracts import (
     DEFAULT_PLAN_STEPS,
     AgentResult,
@@ -172,6 +173,16 @@ class KnownVariable(_Strict):
     name: str = ""
     trait: str | None = None
     unit: str | None = None
+    unit_evidence: UnitEvidence | None = None
+
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "KnownVariable":
+        unit, evidence = resolve_unit(row)
+        return cls(variable_id=row["observationVariableDbId"], name=row.get("observationVariableName") or "",
+                   trait=row.get("traitName") or None, unit=unit, unit_evidence=evidence)
+
+    def measurement(self) -> MeasurementMeta:
+        return MeasurementMeta(trait=self.trait or self.name or None, unit=self.unit, unit_evidence=self.unit_evidence)
 
 
 def _program_field(row: dict[str, Any], key: str) -> str | None:
@@ -223,8 +234,13 @@ class KnownMetadata(_Strict):
                               location_name=r.get("locationName") or None, seasons=_seasons_from_text(r.get("seasons", "")),
                               study_type=r.get("studyType") or None, program_id=_program_field(r, "programDbId"),
                               program_name=_program_field(r, "programName")) for r in study_rows if r.get("studyDbId")]
-        variables = [KnownVariable(variable_id=r["observationVariableDbId"], name=r.get("observationVariableName", ""),
-                                   trait=r.get("traitName") or None, unit=r.get("units") or None) for r in variable_rows if r.get("observationVariableDbId")]
+        variables = [KnownVariable.from_row(r) for r in variable_rows if r.get("observationVariableDbId")]
+        by_id: dict[str, KnownVariable] = {}
+        ambiguous = {v.variable_id for v in variables if by_id.setdefault(v.variable_id, v) != v}
+        if ambiguous:
+            problem = UnitEvidence(kind="conflict", source="Different catalog records share this variable ID")
+            variables = [v.model_copy(update={"unit": None, "unit_evidence": problem}) if v.variable_id in ambiguous else v
+                         for v in variables]
         location_ids = sorted({s.location_id for s in studies if s.location_id})
         season_ids = sorted({season for s in studies for season in s.seasons})
         return cls(base_url=base_url, complete=complete, studies=studies, variables=variables, location_ids=location_ids, season_ids=season_ids)
@@ -276,7 +292,7 @@ def _study_line(s: KnownStudy) -> str:
 
 
 def _variable_line(v: KnownVariable) -> str:
-    return f"{v.variable_id} '{v.name}' unit={v.unit or '?'}"
+    return f"{v.variable_id} '{v.name}' unit={unit_label(v, '?')}"
 
 
 def _seasons_from_text(text: str) -> list[str]:

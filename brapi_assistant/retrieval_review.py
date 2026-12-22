@@ -7,6 +7,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from brapi_assistant.artifacts import ArtifactError
+from brapi_assistant.catalog.measurement_units import unit_label
 from brapi_assistant.contracts import ArtifactManifest, Plan, RetrievalReport
 
 
@@ -22,8 +23,12 @@ def _cell(value: Any, limit: int = 180) -> str:
 
 
 def _fingerprint(manifest: ArtifactManifest) -> dict[str, Any]:
-    return {"artifact_id": manifest.artifact_id, "sha256": manifest.sha256,
-            "row_count": manifest.row_count, "complete": manifest.complete}
+    fingerprint = {"artifact_id": manifest.artifact_id, "sha256": manifest.sha256,
+                   "row_count": manifest.row_count, "complete": manifest.complete}
+    # A table's CSV hash alone cannot detect a changed unit in its manifest.
+    if manifest.measurement.model_dump(exclude_defaults=True):
+        fingerprint["measurement"] = manifest.measurement.model_dump(mode="json")
+    return fingerprint
 
 
 def review_snapshot(ctx: Any, report: RetrievalReport, plan: Plan, requests: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]]:
@@ -58,9 +63,11 @@ def review_snapshot(ctx: Any, report: RetrievalReport, plan: Plan, requests: lis
                   "Cells longer than 180 characters are shortened. This sample is not the full table.", ""]
     measurements = getattr(ctx, "variable_measurements", {})
     for variable in plan.scope.variable_ids:
-        meta = measurements.get(variable)
-        if meta:
-            lines.append(f"- {_cell(variable)}: {_cell(meta.trait or '(trait not stated)')} · unit {_cell(meta.unit or '(not stated)')}")
+        observed = [a.measurement for a in report.artifacts if a.kind == "observations" and variable in a.variable_ids
+                    and (a.measurement.unit or a.measurement.unit_evidence)]
+        for meta in dict.fromkeys(observed or [measurements.get(variable)]):
+            if meta:
+                lines.append(f"- {_cell(variable)}: {_cell(meta.trait or '(trait not stated)')} · unit {_cell(unit_label(meta, '(not stated)'))}")
     warnings = [warning for warning in report.warnings if not warning.lower().startswith("model note:")]
     if warnings:
         lines += ["", "**Data limitations:**", *[f"- {_cell(warning, 500)}" for warning in warnings]]

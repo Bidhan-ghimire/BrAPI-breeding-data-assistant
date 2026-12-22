@@ -39,6 +39,7 @@ __all__ = [
     "RequestRecord",
     "CollectionResult",
     "MeasurementMeta",
+    "UnitEvidence",
     "ArtifactManifest",
     "ToolError",
     "ToolResult",
@@ -425,6 +426,14 @@ class CollectionResult(StrictRecord):
 # 4. ArtifactManifest
 # --------------------------------------------------------------------------
 
+class UnitEvidence(StrictRecord):
+    """Source of the display unit, scale, or reason for withholding it. Never an observation value."""
+
+    kind: Literal["declared", "inferred", "scale", "count", "conflict", "ambiguous"]
+    source: str
+    label: str | None = None
+
+
 class MeasurementMeta(StrictRecord):
     """What a numeric column means: trait, method, scale, unit, timepoint. None = not stated."""
 
@@ -432,6 +441,7 @@ class MeasurementMeta(StrictRecord):
     method: str | None = None
     scale: str | None = None
     unit: str | None = None
+    unit_evidence: UnitEvidence | None = None
     timepoint: str | None = None
 
 

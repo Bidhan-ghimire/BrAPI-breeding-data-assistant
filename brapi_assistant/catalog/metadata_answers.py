@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from brapi_assistant.agents.coordinator import person_words
+from brapi_assistant.catalog.measurement_units import evidence_note, resolve_unit
 from brapi_assistant.mcp.brapi_mcp_server import materialize_metadata_result
 from brapi_assistant.contracts import AnalysisReport, MetadataFact, Plan, RetrievalReport
 
@@ -25,6 +26,7 @@ STUDY_FIELDS = {
 }
 VARIABLE_FIELDS = {
     "observationVariableDbId": "Database ID", "observationVariableName": "Variable name",
+    "observationVariablePUI": "Variable persistent ID",
     "traitName": "Trait", "traitDescription": "Trait description", "methodName": "Method name",
     "methodDescription": "Method description", "units": "Units (structured field)", "scaleName": "Scale name",
     "dataType": "Scale data type", "scaleValidValues": "Scale valid values", "timepoint": "Timepoint",
@@ -231,7 +233,7 @@ def analyze_metadata(plan: Plan, retrieval: RetrievalReport, registry: Any, *,
     if any(kind == "studies" for kind, _ in selected):
         caveats.append("Study start/end dates retain their source labels; planting/harvest dates are shown only from separately recorded fields.")
     if any(kind == "variables" for kind, _ in selected):
-        caveats.append("Trait descriptions and scale names are source text. They do not fill an empty structured units field or supply an unrecorded measurement protocol.")
+        caveats.append("A unit or scale read from a label or the ontology is shown separately. The structured units field remains as recorded.")
     if omitted_fields:
         caveats.append("These fields are absent from the supplied table schema and could not be checked: " + ", ".join(sorted(omitted_fields)))
     return AnalysisReport(status="completed", metadata_facts=facts,
@@ -248,6 +250,10 @@ def _safe_text(value: str) -> str:
 def render_metadata_facts(facts: list[MetadataFact]) -> list[str]:
     """Readable values only; IDs and provenance remain in the saved typed facts."""
     lines: list[str] = []
+    variables: dict[str, dict[str, str | None]] = {}
+    for fact in facts:
+        if fact.entity_kind == "variable":
+            variables.setdefault(fact.entity_id, {})[fact.field] = fact.value
     previous = None
     for fact in facts:
         key = (fact.entity_kind, fact.entity_id)
@@ -260,6 +266,10 @@ def render_metadata_facts(facts: list[MetadataFact]) -> list[str]:
             lines.append("**" + _safe_text(heading) + "**")
             if fact.source_fetched_at_utc:
                 lines.append("Source fetched: " + ", ".join(d.isoformat() for d in fact.source_fetched_at_utc))
+            if fact.entity_kind == "variable":
+                unit, evidence = resolve_unit(variables[fact.entity_id])
+                if evidence and evidence.kind != "declared":
+                    lines.append("- " + _safe_text(evidence_note(unit, evidence)))
             previous = key
         labels = STUDY_FIELDS if fact.entity_kind == "study" else VARIABLE_FIELDS
         value = fact.value if fact.value is not None else fact.missing_reason or "not stated in the retrieved record"

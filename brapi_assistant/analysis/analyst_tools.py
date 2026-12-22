@@ -48,6 +48,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from brapi_assistant.artifacts import ArtifactError, ArtifactRegistry
 from brapi_assistant.contracts import ArtifactId, ArtifactManifest, Claim, Denominator, Exclusion, ToolError, ToolResult, unknown_metadata
 from brapi_assistant.analysis import pvalues
+from brapi_assistant.catalog.measurement_units import comparison_key, unit_label
 
 __all__ = [
     "MISSING_TOKENS", "PLOTTING_ENABLED", "AnalystError", "classify_value", "ANALYST_TOOLS", "ANALYST_TOOL_NAMES",
@@ -140,6 +141,16 @@ def _single_variable(table: Table) -> str:
     if not ids:
         raise AnalystError("unsupported", "cannot establish which variable the table measures (no variable_ids and no observationVariableDbId column)")
     return next(iter(ids))
+
+
+def _common_unit(tables: list[Table], *, code: str = "unsupported") -> str | None:
+    """All inputs to one same-trait calculation must agree. A missing unit cannot borrow another's."""
+    measures = [t.manifest.measurement for t in tables]
+    keys = {comparison_key(m) for m in measures}
+    if len(keys) > 1 or any(kind == "unresolved" for kind, _ in keys):
+        labels = " and ".join(dict.fromkeys(unit_label(m, "none") for m in measures))
+        raise AnalystError(code, f"the tables need one consistent unit or scale across studies ({labels})")
+    return measures[0].unit
 
 
 def _display(number: float | None) -> str | None:
@@ -808,7 +819,7 @@ def tool_numeric_summary(registry: ArtifactRegistry, a: NumericSummaryArgs) -> T
                                    label_parts=() if a.value == VALUE_COL else (a.value,),
                                    claim_namespace=None if a.value == VALUE_COL else "numeric-value")
     warnings = [w for w in (classified.duplicate_note if a.duplicate_policy != "reject" else None, caveat) if w]
-    if unit is None:
+    if unit is None and table.manifest.measurement.unit_evidence is None:
         warnings.append("unit not stated in the artifact's measurement metadata; claims carry unit=null")
     warnings.extend(_timing_warnings(table, a.value))
     percent_missing = None
@@ -1048,6 +1059,8 @@ def tool_concat_tables(registry: ArtifactRegistry, a: ConcatTablesArgs) -> ToolR
             variables |= {r.get(VARIABLE_COL, "") for r in t.rows if r.get(VARIABLE_COL, "")}
     if len(variables) > 1:
         raise AnalystError("unsupported", f"different variables cannot be stacked: {sorted(variables)}")
+    if first.manifest.kind == "observations":
+        _common_unit(tables)
     if "source_artifact_id" in first.manifest.columns:
         raise AnalystError("unsupported", "the tables already carry a source_artifact_id column; stacking twice is not supported")
     rows: list[dict[str, str]] = []
@@ -2766,6 +2779,7 @@ def tool_gxe_partition(registry: ArtifactRegistry, a: GxePartitionArgs) -> ToolR
         variables.add(_single_variable(table))
     if len(variables) > 1:
         raise AnalystError("unsupported", f"the tables hold {len(variables)} variables {sorted(variables)}; a partition needs one variable (one trait)")
+    unit = _common_unit(tables)
     variable = next(iter(variables))
     label_col = LABEL_FOR.get(a.by)
     label_col = label_col if label_col is not None and all(label_col in table.manifest.columns for table in tables) else None
@@ -2950,7 +2964,6 @@ def tool_gxe_partition(registry: ArtifactRegistry, a: GxePartitionArgs) -> ToolR
 
     first_table = tables[0]
     aid = first_table.manifest.artifact_id
-    unit = first_table.manifest.measurement.unit
     trait = first_table.manifest.measurement.trait or variable
     variant = hashlib.sha256(json.dumps([[t.manifest.sha256 for t in tables], a.by, a.value, a.rep, sorted(excluded), a.name_prefix,
                                          a.duplicate_policy, a.allow_incomplete]).encode("utf-8")).hexdigest()[:8]
@@ -3143,10 +3156,7 @@ def _pair_two_trials(registry: ArtifactRegistry, base_id: str, other_id: str, a:
     if base.variable != other.variable:
         raise AnalystError("unsupported", f"the {sides[0]} table measures {base.variable} and the {sides[1]} {other.variable}; {needs} "
                                           "ONE variable (one trait) in both studies")
-    units = [((t.manifest.measurement.unit if t.manifest.measurement else None) or "").strip() for t in (base_table, other_table)]
-    if all(units) and "".join(units[0].lower().split()) != "".join(units[1].lower().split()):   # review of T5: t/ha beside kg/ha
-        raise AnalystError("unsupported", f"the {sides[0]} table is in {units[0]} and the {sides[1]} in {units[1]}; {needs} ONE unit "
-                                          "in both studies")
+    _common_unit([base_table, other_table])
     plot_lists = _plot_lists(registry, a.roster_artifact_ids, a.by, [base.studies[0], other.studies[0]])
     names = {entry: base.labels.get(entry, set()) | other.labels.get(entry, set()) for entry in set(base.labels) | set(other.labels)}
     named: dict[str, list[str]] = {}                          # entry -> the names the person gave for it (left_out_names, 06:49 UTC)
@@ -3763,13 +3773,7 @@ def tool_heterosis_population(registry: ArtifactRegistry, a: HeterosisPopulation
     if len(variables) > 1:
         raise AnalystError("unsupported", f"the tables hold {len(variables)} variables {sorted(variables)}; population heterosis needs one "
                                           "variable (one trait)")
-    stated = [((t.manifest.measurement.unit if t.manifest.measurement else None) or "").strip() for t in tables]
-    units = list(dict.fromkeys(u for u in stated if u))
-    if len({"".join(u.lower().split()) for u in units}) > 1:
-        raise AnalystError("unsupported", f"the tables are in {' and '.join(units)}; population heterosis needs ONE unit in every site")
-    if units and not all(stated):                             # review of T6, finding 5: t/ha beside no unit
-        raise AnalystError("unsupported", f"some tables state the unit {units[0]} and some state none; population heterosis needs ONE "
-                                          "unit in every site")
+    unit = _common_unit(tables)
     specs: dict[str, tuple[list[str], list[str]]] = {}
     starred: set[str] = set()                                 # prefixes passed with their * (written as patterns)
     for label, key in HET_GROUPS:
@@ -3886,7 +3890,6 @@ def tool_heterosis_population(registry: ArtifactRegistry, a: HeterosisPopulation
     averages = {label: math.fsum(group_mean[(site, label)] for site in sites) / len(sites) for label in specs} if len(sites) > 1 else None
     across = _het_numbers(averages, max(group_peak.values())) if averages is not None else None
 
-    unit = units[0] if units else None
     trait = tables[0].manifest.measurement.trait if tables[0].manifest.measurement and tables[0].manifest.measurement.trait else next(iter(variables))
     groups_text = "; ".join(f"{label}: {', '.join([*(p + '*' for p in prefixes), *names])}" for label, (prefixes, names) in specs.items())
     mp_formula = "MP = (mean parent A + mean parent B) / 2" if "parent B" in specs else "MP = mean parent A (one parent group)"
@@ -4037,11 +4040,7 @@ def tool_plot_basis_h2(registry: ArtifactRegistry, a: PlotBasisH2Args) -> ToolRe
     if len(variables) > 1:
         raise AnalystError("unsupported", f"the tables hold {len(variables)} variables {sorted(variables)}; a plot-basis heritability needs one "
                                           "variable (one trait)")
-    stated = [((t.manifest.measurement.unit if t.manifest.measurement else None) or "").strip() for t in tables]
-    units = list(dict.fromkeys(u for u in stated if u))
-    if len({"".join(u.lower().split()) for u in units}) > 1 or (units and not all(stated)):
-        raise AnalystError("unsupported", f"the tables are in {' and '.join(units) or 'no unit'} with some stating none; one unit in every site is needed"
-                           if units and not all(stated) else f"the tables are in {' and '.join(units)}; one unit in every site is needed")
+    unit = _common_unit(tables)
     prefixes = [p[:-1] if p.endswith("*") else p for p in a.offspring_prefixes]
     starred = {p[:-1] for p in a.offspring_prefixes if p.endswith("*")}
     names = list(a.offspring_names)
@@ -4140,7 +4139,7 @@ def tool_plot_basis_h2(registry: ArtifactRegistry, a: PlotBasisH2Args) -> ToolRe
     undefined = [s for s in sites if per_site[s]["h2"] is None]
     mean_h2 = None if undefined or len(sites) < 2 else math.fsum(per_site[s]["h2"] for s in sites) / len(sites)
 
-    unit = units[0].replace(" | ", " / ") if units else None                  # " | " splits a claim's parts (review finding 6)
+    unit = unit.replace(" | ", " / ") if unit else None  # " | " splits a claim's parts
     trait = tables[0].manifest.measurement.trait if tables[0].manifest.measurement and tables[0].manifest.measurement.trait else next(iter(variables))
     trait = trait.replace(" | ", " / ")
     groups_text = f"offspring: {', '.join([*(p + '*' for p in prefixes), *names])}; error: " + (
@@ -4273,8 +4272,7 @@ def tool_compare_means(registry: ArtifactRegistry, a: CompareMeansArgs) -> ToolR
     if base["variable"] != other["variable"]:
         raise AnalystError("invalid_argument", f"the tables measure different variables ({base['variable']!r} and {other['variable']!r}); "
                                                "a percent compares one trait")
-    if base["unit"] != other["unit"]:
-        raise AnalystError("invalid_argument", f"the tables state different units ({base['unit']!r} and {other['unit']!r})")
+    _common_unit([base["table"], other["table"]], code="invalid_argument")
     left_out = _left_out_in(sides, a.by, a.exclude)
     eligible = {side: {e for e, g in s["results"].items() if g["included"] and e not in left_out} for side, s in sides.items()}
     under = {side: {e for e, g in s["results"].items() if not g["included"] and e not in left_out} for side, s in sides.items()}
