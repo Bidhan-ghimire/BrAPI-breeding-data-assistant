@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from brapi_assistant.artifacts import ArtifactError, ArtifactRegistry, cell_text
 from brapi_assistant.brapi_client import PART2_DIR, BrapiClient, BrapiClientError, Settings, load_settings, reads_plot_records
 from brapi_assistant.cache_store import CacheStore
+from brapi_assistant.catalog.measurement_units import check_observation_labels
 from brapi_assistant.contracts import unknown_metadata  # one rule for an unknown catalog field
 from brapi_assistant.contracts import (
     CollectionResult,
@@ -253,6 +254,7 @@ def _variable_row(r: dict[str, Any]) -> dict[str, Any]:
     method = r.get("method") if isinstance(r.get("method"), dict) else {}
     scale = r.get("scale") if isinstance(r.get("scale"), dict) else {}
     return {"observationVariableDbId": _text(r.get("observationVariableDbId")),
+            "observationVariablePUI": _text(r.get("observationVariablePUI")),
             "observationVariableName": _text(r.get("observationVariableName")),
             "traitName": _text(trait.get("traitName")), "traitDescription": _text(trait.get("traitDescription")),
             "methodName": _text(method.get("methodName")), "methodDescription": _text(method.get("description")),
@@ -416,9 +418,8 @@ def tool_get_observations(ctx: ToolContext, a: GetObservationsArgs) -> ToolResul
     rows = [{k: _text(r.get(k)) for k in OBSERVATION_COLUMNS} for r in result.records]
     variable_names = {str(r.get("observationVariableName")) for r in result.records if r.get("observationVariableName")}
     known = ctx.variable_measurements.get(a.variable_db_id)
-    observed_trait = next(iter(variable_names)) if len(variable_names) == 1 else None
-    measurement = (known.model_copy(update={"trait": known.trait or observed_trait}) if known is not None
-                   else MeasurementMeta(trait=observed_trait))
+    same_variable = all(str(r.get("observationVariableDbId")) == a.variable_db_id for r in result.records)
+    measurement = check_observation_labels(known, variable_names if same_variable else set())
     manifest, preview = _save_and_preview(ctx, result, rows, kind="observations", columns=OBSERVATION_COLUMNS,
                                           study_ids=[a.study_db_id], variable_ids=[a.variable_db_id], measurement=measurement)
     reason = None if result.status in ("complete", "empty") else ("; ".join(result.warnings) or result.status)[:300]

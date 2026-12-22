@@ -43,7 +43,6 @@ from brapi_assistant.contracts import (
     Claim,
     FetchApproval,
     FetchManifest,
-    MeasurementMeta,
     Plan,
     RequestRecord,
     RetrievalReport,
@@ -58,6 +57,7 @@ from brapi_assistant.mcp.mcp_bridge import BridgeError, McpTools
 from brapi_assistant.artifacts import ArtifactError
 from brapi_assistant.agents.plan_permissions import fetch_manifest, required_fetches
 from brapi_assistant.retrieval_review import review_snapshot, verify_reviewed_tables
+from brapi_assistant.catalog.measurement_units import measurement_notes, unit_label
 from brapi_assistant.catalog.metadata_answers import metadata_only_plan, materialize_metadata, analyze_metadata, render_metadata_facts
 from brapi_assistant.catalog.catalog_answers import catalog_count_plan, capture_catalog_sources, run_catalog_plan_async
 from brapi_assistant.catalog import catalog_lists
@@ -1090,7 +1090,7 @@ class Controller:
     def approval_screen(self) -> str:
         assert self.plan is not None and self.manifest is not None
         variables = {v.variable_id: v for v in (self.metadata.variables if self.metadata else [])}
-        var_lines = ", ".join(f"{vid} ({variables[vid].name}, unit {variables[vid].unit or 'not stated'})" if vid in variables else vid
+        var_lines = ", ".join(f"{vid} ({variables[vid].name}, unit {unit_label(variables[vid])})" if vid in variables else vid
                               for vid in self.manifest.observation_variable_ids) or "(none: metadata question)"
         excluded = [s.study_id for s in (self.metadata.studies if self.metadata else []) if s.study_id not in self.manifest.observation_study_ids]
         excluded_text = (", ".join(excluded) or "none") if len(excluded) <= 10 else f"{len(excluded)} other catalog studies"   # a real catalog: a count, not 2,000 IDs
@@ -1278,7 +1278,7 @@ class Controller:
                 raise RuntimeError("approval does not match the manifest: " + "; ".join(problems))
         model = self.models.retriever or await self._real_model()
         self.ctx = self._build_ctx(self.run_dir.parent)
-        self.ctx.variable_measurements = {v.variable_id: MeasurementMeta(trait=v.trait or v.name or None, unit=v.unit)
+        self.ctx.variable_measurements = {v.variable_id: v.measurement()
                                           for v in (self.metadata.variables if self.metadata else [])}
         self.ctx.approval = self.approval
         raw_cm = self._shared_retrieval_tools()
@@ -1357,7 +1357,7 @@ class Controller:
         steps. Until 2026-09-29 the Analyst never saw the plan (the Retriever always did): on real questions it counted a table
         without the ID grouping the plan asked for, so the right number came out with no per-ID claims behind it."""
         assert self.plan is not None
-        notes = [f"{v.variable_id} = {v.name} (unit {v.unit or 'not stated'})" for v in (self.metadata.variables if self.metadata else [])
+        notes = [f"{v.variable_id} = {v.name} (unit {unit_label(v)})" for v in (self.metadata.variables if self.metadata else [])
                  if v.variable_id in self.plan.scope.variable_ids]
         steps = [f"{s.step_id} {s.action} {json.dumps(s.inputs, sort_keys=True)}" for s in self.plan.steps if s.agent == "analyst"]
         if steps:
@@ -1518,6 +1518,9 @@ class Controller:
                 readable = [f"(the readable answer could not be written: {type(exc).__name__}; the numbers table below is complete)"]
             if readable:
                 lines += ["## Answer (written by code from the fetched table)", "", *readable, ""]
+            units = measurement_notes(getattr(self.retrieval, "artifacts", []))
+            if units:
+                lines += ["## Measurement units and scales", "", *[f"- {note}" for note in units], ""]
             lines += ["## Numbers (from typed claims only)", "", self.table, ""]
             lines += ["## Model explanation (numeric citations checked; scientific interpretation unverified)", "",
                       self.prose or "(no supported prose)", ""]
