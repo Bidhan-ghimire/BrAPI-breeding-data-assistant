@@ -13,7 +13,9 @@ What is here:
   is refused unless LLM_ALLOW_REMOTE=true. There is no cloud fallback.
 * ModelClient — the async interface the loop talks to. OpenAICompatibleClient
   implements it on the installed `openai` async SDK (local Ollama by default),
-  with an explicit lifetime (`async with`) and no SDK auto-retries.
+  with an explicit lifetime (`async with`) and no SDK auto-retries. All hosted
+  and OpenAI API calls use Sol through Responses. Local compatible servers
+  keep their Chat Completions protocol.
   FakeModelClient is a scripted stand-in for tests and the mock smoke test.
 * AnthropicClient — the same interface on the installed `anthropic` SDK (Claude's
   Messages API), chosen with LLM_PROVIDER=anthropic (blank or openai: as before).
@@ -128,9 +130,11 @@ PLAN_DONE_ENDED = "plan_fetches_complete"   # recorded when a call the plan does
 # model may WRITE; how much it can READ is the context window, a setting of the model server (16384 for the evaluation model).
 # Reply limit plus the longest request must stay inside that window.
 DEFAULT_MAX_TOKENS = 8192
-# The request field that carries that limit. Ollama and older OpenAI-style servers read "max_tokens"; newer OpenAI models reject it
-# ("Unsupported parameter ... Use 'max_completion_tokens' instead", HTTP 400, seen 2026-09-28). Chosen in .env, never guessed.
+# Configurable reply limits below apply to compatible Chat Completions servers.
 REPLY_LIMIT_PARAMS = ("max_tokens", "max_completion_tokens")
+OPENAI_HOST = "api.openai.com"
+SOL_MODEL = "gpt-6.2-sol"
+SOL_EFFORT = "medium"
 # Optional "reasoning_effort" sent with every request when LLM_REASONING_EFFORT is set (blank = not sent, the provider's default).
 # Some OpenAI reasoning models refuse tools on the chat-completions endpoint unless it is "none" (HTTP 400, seen 2026-09-28).
 REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high")
@@ -217,6 +221,16 @@ def load_llm_settings(env_file: Path | None = None, environ: Mapping[str, str] |
         return _anthropic_settings(values, environment)
     base_url = values.get("LLM_BASE_URL", "http://localhost:11434/v1").strip().rstrip("/")
     allow_remote = values.get("LLM_ALLOW_REMOTE", "false").strip().lower() in ("1", "true", "yes")
+    model = values.get("LLM_MODEL", "").strip() or None
+    # The hosted app and OpenAI use one model for every role, including triage.
+    # Old Space variables can still specify Luna, reasoning "none" and a Chat-only token limit.
+    if (values.get("SPACE_ID", "").strip() or urlsplit(base_url).hostname == OPENAI_HOST
+            or model in (SOL_MODEL, "gpt-6-luna")):
+        settings = LlmSettings(base_url=base_url, api_key=values.get("LLM_API_KEY", "ollama"),
+                               model=SOL_MODEL, allow_remote=allow_remote, reply_limit_param="max_output_tokens",
+                               reasoning_effort=SOL_EFFORT)
+        check_endpoint(settings)
+        return settings
     reply_limit_param = values.get("LLM_REPLY_LIMIT_PARAM", "max_tokens").strip() or "max_tokens"
     if reply_limit_param not in REPLY_LIMIT_PARAMS:
         raise LlmConfigError(f"LLM_REPLY_LIMIT_PARAM must be one of {list(REPLY_LIMIT_PARAMS)}, not {reply_limit_param!r}")
@@ -224,7 +238,7 @@ def load_llm_settings(env_file: Path | None = None, environ: Mapping[str, str] |
     if reasoning_effort is not None and reasoning_effort not in REASONING_EFFORTS:
         raise LlmConfigError(f"LLM_REASONING_EFFORT must be blank or one of {list(REASONING_EFFORTS)}, not {reasoning_effort!r}")
     settings = LlmSettings(base_url=base_url, api_key=values.get("LLM_API_KEY", "ollama"),
-                           model=(values.get("LLM_MODEL", "").strip() or None), allow_remote=allow_remote, reply_limit_param=reply_limit_param,
+                           model=model, allow_remote=allow_remote, reply_limit_param=reply_limit_param,
                            reasoning_effort=reasoning_effort)
     check_endpoint(settings)
     return settings
@@ -305,8 +319,8 @@ class ModelReply:
     model: str | None            # the model the SERVER says answered
     usage: Usage | None          # None = the provider reported nothing (unknown, not zero)
     refusal: str | None = None
-    provider_content: tuple[dict[str, Any], ...] | None = None   # Claude: the reply's blocks, sent back unchanged (None: OpenAI)
-    usage_detail: dict[str, int] | None = None                    # Claude: the four token counts as reported, for pricing
+    provider_content: tuple[dict[str, Any], ...] | None = None   # Provider items for in-memory replay only.
+    usage_detail: dict[str, int] | None = None                    # Ordinary input, cache writes, reads and output.
 
 
 class ModelProviderError(Exception):
@@ -374,10 +388,85 @@ class ModelClient(Protocol):
     async def complete(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], *, max_tokens: int) -> ModelReply: ...
 
 
-# OpenAI's docs (checked 2026-10-20, release_v1_1_plan_20261020/DATA_USE_CHECK.md): "Chat completions are stored by default
-# for new accounts." and "To disable storage in either API, set `store: false`." Sent only to OpenAI's own endpoint: an
-# OpenAI-compatible server elsewhere (a local one) may not know the field (v1.1 choice 5, Bidhan's word 2026-10-21).
-OPENAI_HOST = "api.openai.com"
+def _sol_request(messages, tools, max_tokens: int) -> dict[str, Any]:
+    """Replay only this agent's in-memory conversation with storage disabled."""
+    items = []
+    for message in messages:
+        if message["role"] == "tool":
+            items.append({"type": "function_call_output", "call_id": message["tool_call_id"],
+                          "output": message["content"]})
+        elif message["role"] == "assistant" and message.get("provider_content"):
+            # Keep item order, call IDs, phase and encrypted reasoning across tool turns.
+            items.extend(message["provider_content"])
+        else:
+            items.append({"role": message["role"], "content": message["content"]})
+    request = {
+        "model": SOL_MODEL, "input": items, "store": False,
+        "reasoning": {"effort": SOL_EFFORT}, "max_output_tokens": max_tokens,
+        "include": ["reasoning.encrypted_content"],
+    }
+    if tools:
+        # Preserve optional MCP parameters. The controller validates every call before dispatch.
+        request["tools"] = [{"type": "function", **tool["function"], "strict": False} for tool in tools]
+        request["tool_choice"] = "auto"
+    return request
+
+
+def _sol_usage(raw: Any) -> tuple[Usage | None, dict[str, int] | None]:
+    """Split cache reads and writes out of total input for the evaluation harness."""
+    if raw is None:
+        return None, None
+    try:
+        usage = Usage(prompt_tokens=raw.input_tokens, completion_tokens=raw.output_tokens,
+                      total_tokens=raw.total_tokens)
+    except (AttributeError, ValueError):
+        return None, None
+    details = getattr(raw, "input_tokens_details", None)
+    read = getattr(details, "cached_tokens", 0) or 0
+    written = getattr(details, "cache_write_tokens", 0) or 0
+    if not all(type(n) is int and n >= 0 for n in (read, written)) or read + written > usage.prompt_tokens:
+        return usage, None
+    return usage, {"input_tokens": usage.prompt_tokens - read - written,
+                   "cache_creation_input_tokens": written, "cache_read_input_tokens": read,
+                   "output_tokens": usage.completion_tokens}
+
+
+def normalize_sol_response(response: Any) -> ModelReply:
+    """Translate Responses items into the same bounded agent loop used by the other clients."""
+    usage, detail = _sol_usage(response.usage)
+    if response.status == "incomplete":
+        reason = getattr(response.incomplete_details, "reason", None)
+        finish = "content_filter" if reason == "content_filter" else "length"
+        return ModelReply(None, [], finish, response.model, usage, usage_detail=detail)
+    if response.status != "completed" or response.error is not None:
+        raise ModelProviderError("provider_error", "Sol did not complete the request.")
+
+    items = tuple(item.model_dump(mode="json", exclude_none=True) for item in response.output)
+    texts, calls, refusals = [], [], []
+    for item in items:
+        if item.get("type") == "reasoning":
+            continue
+        if item.get("status", "completed") != "completed":
+            raise ModelProviderError("incomplete_response", "Sol returned an incomplete output item.")
+        if item.get("type") == "function_call":
+            if not item.get("call_id") or not item.get("name") or not isinstance(item.get("arguments"), str):
+                raise ModelProviderError("invalid_response", "Sol returned a malformed tool call.")
+            calls.append(ToolCallRequest(item["call_id"], item["name"], item["arguments"]))
+        elif item.get("type") == "message":
+            for part in item.get("content", []):
+                if part["type"] == "refusal":
+                    refusals.append(part.get("refusal") or "Request refused.")
+                elif part["type"] == "output_text" and item.get("phase") != "commentary":
+                    texts.append(part["text"])
+        else:
+            raise ModelProviderError("invalid_response", "Sol returned an unexpected output item.")
+    if len({call.id for call in calls}) != len(calls):
+        raise ModelProviderError("invalid_response", "Sol returned duplicate tool call IDs.")
+    if not (texts or calls or refusals):
+        raise ModelProviderError("empty_response", "Sol returned no answer or function call.")
+    return ModelReply(content="\n".join(texts) or None, tool_calls=calls,
+                      finish_reason="tool_calls" if calls else "stop", model=response.model, usage=usage,
+                      refusal="\n".join(refusals) or None, provider_content=items, usage_detail=detail)
 
 
 class OpenAICompatibleClient:
@@ -407,15 +496,18 @@ class OpenAICompatibleClient:
             raise ModelProviderError("closed", "client is not open; use `async with`")
         import openai
 
-        kwargs: dict[str, Any] = {"model": self.settings.model, "messages": messages, self.settings.reply_limit_param: max_tokens}
-        if self.settings.reasoning_effort is not None:
-            kwargs["reasoning_effort"] = self.settings.reasoning_effort
-        if (urlsplit(self.settings.base_url).hostname or "").lower() == OPENAI_HOST:
-            kwargs["store"] = False                          # not kept in OpenAI's stored completions (see OPENAI_HOST)
-        if tools:
-            kwargs["tools"] = tools
-            kwargs["tool_choice"] = "auto"
         try:
+            if self.settings.model == SOL_MODEL:
+                response = await self._client.responses.create(**_sol_request(messages, tools, max_tokens))
+                return normalize_sol_response(response)
+
+            kwargs = {"model": self.settings.model, "messages": messages, self.settings.reply_limit_param: max_tokens}
+            if self.settings.reasoning_effort is not None:
+                kwargs["reasoning_effort"] = self.settings.reasoning_effort
+            if urlsplit(self.settings.base_url).hostname == OPENAI_HOST:
+                kwargs["store"] = False
+            if tools:
+                kwargs.update(tools=tools, tool_choice="auto")
             response = await self._client.chat.completions.create(**kwargs)
         except openai.APITimeoutError as exc:
             raise ModelProviderError("timeout", "the model did not answer in time") from exc
@@ -1220,7 +1312,7 @@ async def run_agent_loop(
 
 
 def _with_provider_content(turn: dict[str, Any], reply: ModelReply) -> dict[str, Any]:
-    """Claude's blocks (thinking included) stay with the assistant turn, to be sent back unchanged; OpenAI turns are as before."""
+    """Replay provider items in the same loop only. They stay out of logs and reports."""
     if reply.provider_content is not None:
         turn["provider_content"] = reply.provider_content
     return turn

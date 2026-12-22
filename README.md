@@ -49,7 +49,7 @@ Three AI agent roles work together, with **human-in-the-loop verification**:
 
 The app uses the **Model Context Protocol (MCP)** to give the agents access to a shared set of retrieval and analysis tools. The retrieval tools connect to **BrAPI-compliant databases**. BrAPI, the Breeding API, is the common interface through which participating databases make breeding records available to software.
 
-A workflow controller checks each proposed action and enforces your approvals and the request limits. An agent cannot grant itself permission. The shared MCP service runs within the hosted application; you do not need to host a separate service. OpenAI supplies the language model used by the agents.
+A workflow controller checks each proposed action and enforces your approvals and the request limits. An agent cannot grant itself permission. The shared MCP service runs within the hosted application; you do not need to host a separate service. OpenAI’s GPT-6.2 Sol handles every model request, from classifying a question to planning, retrieval and analysis. Python tools perform the calculations.
 
 Some simple catalog questions can be answered directly from the catalog. Every question does not need every agent or an analysis step.
 
@@ -77,11 +77,15 @@ GitHub's **Cite this repository** option provides a citation you can copy; add t
 
 Also cite the original breeding database and datasets according to their citation requirements. Citing this software does not replace crediting the people who generated the data.
 
-## Update: version 1.1 (October 2026)
+## Version 1.3
+
+All model calls use `gpt-6.2-sol` through the OpenAI Responses API with medium reasoning effort. The approval steps and calculation tools remain the same. The benchmark below measured Luna on version 1.1. Sol has not been graded on those questions yet.
+
+## Version 1.1 (October 2026)
 
 This version keeps the same website and the same way of working. What changed:
 
-- **A newer AI model.** The assistant now uses OpenAI's Luna model (gpt-6-luna) in place of gpt-4.1. The page itself names no model.
+- **A newer AI model.** Version 1.1 used OpenAI's Luna model (gpt-6-luna) in place of gpt-4.1. The page itself names no model.
 - **One path for every message.** Small talk gets a short plain reply. A catalog question (for example, "Which studies have a 2026 season?") is answered at once from the saved catalog, with no database run.
 - **No made-up numbers in results.** Results are worked out by code from the records the assistant fetched. The model's own notes are labelled unverified, and a note that holds a number nothing backs is left out of the answer; the Full report keeps it, marked.
 - **Eleven new statistics.** Analysis of variance, genotype × environment, heritability, heterosis, correlations between entry means, stress indices, rankings, mean comparisons and more, each computed in plain Python from the fetched records, with p-values where they apply.
