@@ -73,6 +73,9 @@ def update_report(state: dict, job: Any, event: tuple[str, Any], finished: bool)
     if not parts:
         return state
 
+    database = getattr(getattr(c, "config", None), "database", None)
+    if database:
+        parts["Database"] = f"{database} · {c.base_url}"
     review = getattr(c, "data_review", {}) or {}
     status = []
     setup = getattr(c, "catalog_setup", None) or {}
@@ -113,7 +116,7 @@ def update_report(state: dict, job: Any, event: tuple[str, Any], finished: bool)
     parts["Review decisions"] = "\n".join(status)
     parts["Request log"] = _request_log(c)
     # The most useful section is first, regardless of how many prompts were needed.
-    order = ("Results at full precision", "Data preview", "Studies and traits", "Review decisions",
+    order = ("Results at full precision", "Database", "Data preview", "Studies and traits", "Review decisions",
              "Units and rating scales", "Data quality and exclusions", "Statistical methods", "Answer and evidence",
              "Retrieval plan", "Catalog request", "Retrieval notes", "Request log", "Earlier plans", "Earlier previews")
     if finished or job.answer_shown:

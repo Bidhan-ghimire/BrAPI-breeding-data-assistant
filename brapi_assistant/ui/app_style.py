@@ -87,6 +87,15 @@ CSS = """
 .brapi-faq-item button { color: var(--brapi-ink); }
 .brapi-faq-item .prose { padding: 0 6px 5px; }
 #brapi-help code { overflow-wrap: anywhere; white-space: pre-wrap; }
+/* Gradio scopes media rules inside the chat, so size its two outer gutters here. */
+.gradio-container:has(#brapi-source) { padding-inline: clamp(12px, 10vw - 32px, 28px) !important; }
+.main.fillable:has(#brapi-source) { padding-inline: clamp(0px, 20vw - 88px, 32px) !important; }
+#brapi-source { align-items: center; gap: 10px 22px; }
+#brapi-source > .form { flex: 4 1 300px !important; min-width: min(100%, 280px) !important; }
+#brapi-switch-note { flex: 5 1 260px !important; min-width: min(100%, 245px) !important; }
+#brapi-database { border-radius: 12px; border-color: var(--brapi-line); }
+#brapi-database input { color: var(--brapi-ink); font-weight: 600; }
+#brapi-switch-note p { color: var(--brapi-muted); font-size: 13px; line-height: 1.5; margin: 0; }
 #brapi-chat {
   border: 1px solid var(--brapi-line);
   border-radius: 18px;
@@ -170,6 +179,8 @@ CSS = """
 }
 @media (max-width: 640px) {
   .gradio-container { padding: 18px 12px 26px !important; }
+  #brapi-database { padding-inline: 6px !important; }
+  #brapi-database input { font-size: 13px; min-width: 0; }
   .brapi-hero { padding-bottom: 12px; }
   .brapi-hero h1 { font-size: 29px; }
   .brapi-intro { font-size: 14px; }
