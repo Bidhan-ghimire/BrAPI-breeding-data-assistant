@@ -282,9 +282,10 @@ def test_the_approval_screen_says_other_traits_are_carried_and_dropped_on_a_list
                                                    catalog_setup=None, config=SimpleNamespace(question=plan.question, max_fetches=5),
                                                    budget=SimpleNamespace(max_model_calls=30)))
     listed, other = screen(SPB), screen(SYNTHETIC_BASE)       # an unlisted server (cassavabase.org is listed since 2026-10-24)
-    assert "other observations are excluded" in other and "other observations are excluded" not in listed
-    assert ("the plot records also carry other traits' values, which are dropped before any table, preview or answer (the raw "
-            "pages stay in the local request cache)") in listed and "before anything is saved" not in listed
+    assert "other traits" not in other and "caches the original records" not in other
+    assert "plot records to keep recorded zeros" in listed
+    assert "other traits, which I exclude from the tables, previews and answer" in listed
+    assert "caches the original records locally" in listed and "before anything is saved" not in listed
 
 
 def test_the_approval_text_says_the_values_come_from_the_plot_records():

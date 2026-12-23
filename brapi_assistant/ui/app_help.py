@@ -4,7 +4,7 @@ QUICK_START = """### Your first question
 
 1. **Ask something focused.** Include a study name or ID and a trait. Add a year or location when it helps.
 2. **Review the plan.** Answer any follow-up questions, then choose **Approve** for the data request you want to run.
-3. **Check the evidence.** If a data preview appears, review it and choose **Continue to analysis**. Read the answer, then **Accept** or **Reject** it.
+3. **Check the evidence.** When asked, open **Full report → Data preview** to check the sample rows before choosing **Continue to analysis**. Read the answer, then **Accept** or **Reject** it.
 
 Open **Full report** below the conversation to see the sources and methods.
 """
@@ -58,9 +58,10 @@ def faq_items(source_details: str, *, data_sharing_policy: str = "") -> list[tup
          "Check the explanation in the chat and try a narrower question. A request waiting for your reply ends after 15 minutes. "
          "**New question** clears the conversation and ends any waiting request."),
         ("Where can I check or keep the evidence?",
-         "Open **Full report** below the conversation for the sources, methods and full answer. "
+         "Open **Full report** below the conversation to see the plan, sources, methods and full answer for this question. "
          "A retrieved-data preview, when offered, shows only a small sample of each table. "
-         "Review the source and missing-data notes before using a result in your work. Copy the report to keep it. "
+         "Chat may round an average for readability. The report keeps the calculated values, units and limitations. "
+         "Choose **Copy complete report** and use the copy button to save it before starting a new question. "
          "Switching between the Assistant and FAQ tabs keeps your current conversation."),
         ("Data sharing policy",
          data_sharing_policy or "Messages and relevant database excerpts are processed by the app's configured AI model. "

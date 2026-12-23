@@ -38,7 +38,8 @@ from brapi_assistant.chat import conversation
 from brapi_assistant.chat import triage
 from brapi_assistant.ui.app_style import CSS, HERO_HTML, build_theme
 from brapi_assistant.ui.app_help import QUICK_START, QUESTION_GUIDE, faq_items
-from brapi_assistant.chat.chat_presenter import answer_summary, approval_summary
+from brapi_assistant.chat.chat_presenter import answer_summary, approval_summary, review_summary
+from brapi_assistant.ui.report import report_html, update_report
 from brapi_assistant.brapi_client import load_settings
 from brapi_assistant.llm import ModelProviderError, ProviderConfigError
 from brapi_assistant.run import (ANALYST_PROMPT, CLARIFY_PROMPT, CATALOG_PROMPT, CATALOG_SETUP_QUESTION, DATA_REVIEW_PROMPT, RETRIEVER_PROMPT, NEXT_STEP_PROMPT,
@@ -274,19 +275,20 @@ def render(job: Job, event: tuple[str, Any]) -> tuple[str, bool]:
     kind, payload = event
     controller = job.controller
     if kind == "prompt" and payload == CATALOG_PROMPT:
-        return (controller.catalog_approval_screen() + "\n\nReply **approve** to prepare these catalogs, or **cancel**. "
-                "Measurements require a separate approval afterward."), False
+        intro = controller.catalog_approval_screen().partition("\n\n")[0]
+        return (intro + " The app saves these public lists in a shared cache. Measurements need separate approval."
+                "\n\nReply **approve** to prepare these catalogs, or **cancel**. See **Full report** for request limits."), False
     if kind == "prompt" and str(payload).startswith("approve / edit / cancel"):
-        return (approval_summary(controller) + "\n\nReply **approve** to use this scope, or **cancel**. "
-                "You can also type **edit** to change the study IDs, or describe a change in your own words. "
-                "A change produces a new plan and asks for approval again before fetching."), False
+        return (approval_summary(controller) + "\n\nReply **approve** or **cancel**. Type **edit** to narrow the study list "
+                "by ID, or describe a change and I'll ask again before fetching."), False
     if kind == "prompt" and str(payload).startswith("accept / reject"):
         job.answer_shown = True
-        return (answer_summary(controller) + "\n\n---\nReply **accept** if this answers your question, or **reject**. "
-                "The Full report below keeps the complete evidence."), False
+        return (answer_summary(controller, conversational=True)
+                + "\n\nYou can check the results and methods in **Full report**."
+                "\n\nDoes that answer your question? Reply **accept** or **reject**."), False
     if kind == "prompt" and payload == DATA_REVIEW_PROMPT:
-        return (controller.data_review_screen() + "\n\nReply **continue** to analyze these data, or **cancel**. "
-                "Continuing allows analysis; you will review and accept the final answer separately."), False
+        return (review_summary(controller) + "\n\nReply **continue** to analyze only these data or **cancel** to stop. "
+                "You'll review the answer separately."), False
     if kind == "prompt" and payload == NEXT_STEP_PROMPT:
         asked = "\n".join("> " + _shorten(" ".join(q.split())) for q in controller.next_step_questions)
         return ("I need one more detail before choosing the next step:\n\n" + asked +
@@ -335,7 +337,7 @@ def render(job: Job, event: tuple[str, Any]) -> tuple[str, bool]:
             return catalog_lists.setup_message(controller.catalog_tables, fetched_now=fetched_now,
                                                again=bool(getattr(controller, "catalog_set_aside", None))), True
         if not job.answer_shown:
-            return answer_summary(controller), True
+            return answer_summary(controller, conversational=True), True
         review = {"accepted": "**Accepted.** Your review is recorded.",
                   "rejected": "**Rejected.** Your review is recorded; you can start a new question.",
                   "pending": "**Review pending.** This answer has not been accepted."}
@@ -660,7 +662,7 @@ def respond(message: str, history: list[Message], state: dict[str, Any], *, make
         content, _ = render(job, event)
         history.append({"role": "assistant", "content": "This question had already ended, so your message was not sent to it.\n\n"
                         + content})
-        state = {**_without(state, "job", *OPEN_QUESTIONS), "full_report": job.controller.answer_markdown()}
+        state = update_report(_without(state, "job", *OPEN_QUESTIONS), job, event, True)
         state = _remember_result(state, job, event)
         yield history, state, ""
         return
@@ -786,15 +788,7 @@ def respond(message: str, history: list[Message], state: dict[str, Any], *, make
     event = job.next_event()
     content, finished = render(job, event)
     history[-1] = {"role": "assistant", "content": content}
-    if job.answer_shown or finished:
-        state = {**state, "full_report": job.controller.answer_markdown()}
-    elif job.waiting_on.startswith("approve / edit / cancel"):
-        scope_ids = ", ".join(job.controller.plan.scope.study_ids)
-        state = {**state, "full_report": job.controller.approval_screen() + "\n\nAll matched study IDs: " + (scope_ids or "none")}
-    elif job.waiting_on == CATALOG_PROMPT:
-        state = {**state, "full_report": job.controller.catalog_approval_screen()}
-    elif job.waiting_on == DATA_REVIEW_PROMPT:
-        state = {**state, "full_report": job.controller.data_review_screen()}
+    state = update_report(state, job, event, finished)
     if finished:
         state = _remember_result({k: v for k, v in state.items() if k != "job"}, job, event)
         if (getattr(getattr(job.controller, "config", None), "catalog_setup_only", False)
@@ -866,6 +860,10 @@ def hosted_notice(environ: Mapping[str, str] | None = None) -> str:
 def full_report(state: dict[str, Any] | None) -> str:
     """Only text from this browser session, never a client-supplied path or another run's directory."""
     return str((state or {}).get("full_report", ""))
+
+
+def report_outputs(state: dict[str, Any] | None) -> tuple[str, str]:
+    return report_html(state), full_report(state)
 
 
 def _close_job(state: dict[str, Any]) -> None:
@@ -942,7 +940,9 @@ def build_ui(*, make_config: Callable[[str], RunConfig] = live_config, make_mode
                     new = gr.Button("New question", variant="secondary", size="sm", scale=0, min_width=140)
                 gr.Examples(examples=[[e] for e in EXAMPLES], inputs=[box], label="Try a question", elem_id="brapi-examples")
                 with gr.Accordion("Full report · sources & methods", open=False, elem_id="brapi-report"):
-                    report = gr.Textbox(label="Full report", lines=12, max_lines=30, interactive=False, buttons=["copy"])
+                    sections = gr.HTML(report_html(None), elem_id="brapi-sections", js_on_load=None)
+                    with gr.Accordion("Copy complete report", open=False):
+                        report = gr.Textbox(label="Full report", lines=12, max_lines=30, interactive=False, buttons=["copy"])
             with gr.Tab("FAQ & How to use", id="help", elem_id="brapi-help"):
                 gr.Markdown("## A little guidance, when you need it.\n\n"
                             "Get started with a focused question, then review the evidence behind the answer.",
@@ -982,15 +982,15 @@ def build_ui(*, make_config: Callable[[str], RunConfig] = live_config, make_mode
         event_options = {"concurrency_id": CHAT_CONCURRENCY_ID, "concurrency_limit": 1, "api_visibility": "private"}
         (box.submit(locked, None, controls, **event_options)
             .then(on_submit, inputs=[box, chat, state], outputs=[chat, state, box], **event_options)
-            .then(full_report, inputs=[state], outputs=[report], **event_options)
+            .then(report_outputs, inputs=[state], outputs=[sections, report], **event_options)
             .then(after_step, inputs=[state], outputs=controls, **event_options))
         for button, word in ((approve, first_button_word), (cancel, "cancel"), (accept, "accept"), (reject, "reject")):
             (button.click(locked, None, controls, **event_options)
                 .then(pressing(word), inputs=[chat, state], outputs=[chat, state, box], **event_options)
-                .then(full_report, inputs=[state], outputs=[report], **event_options)
+                .then(report_outputs, inputs=[state], outputs=[sections, report], **event_options)
                 .then(after_step, inputs=[state], outputs=controls, **event_options))
         (new.click(start_over, inputs=[state], outputs=[chat, state, box], **event_options)
-            .then(full_report, inputs=[state], outputs=[report], **event_options)
+            .then(report_outputs, inputs=[state], outputs=[sections, report], **event_options)
             .then(after_step, inputs=[state], outputs=controls, **event_options))
     return demo
 

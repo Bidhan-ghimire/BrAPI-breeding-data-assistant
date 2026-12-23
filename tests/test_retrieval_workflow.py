@@ -308,3 +308,30 @@ def test_changed_artifact_after_preview_blocks_analysis_instead_of_accepting_sta
     assert result.counts.live_attempts == 2
     assert any("hash" in note.lower() or "chang" in note.lower() for note in result.notes)
 
+
+
+@pytest.mark.parametrize("choice,outcome", [("accept", "accepted"), ("reject", "rejected")])
+def test_chat_keeps_the_same_reviewed_evidence_through_a_real_job(chat, choice, outcome):
+    history, state, job = start_approved(chat)
+    rendered = history[-1]["content"]
+    assert "sample rows" in rendered and "observationDbId" not in rendered and "art_" not in rendered
+    preview = job.controller.data_review_screen()
+    plan = job.controller.approval_screen()
+    assert preview in app.full_report(state) and plan in app.full_report(state)
+    before = list(chat.server.calls)
+    history, state = turn(chat, "continue", history, state)
+    assert "12 t/ha" in history[-1]["content"] and "24 t/ha" in history[-1]["content"]
+    assert "I excluded 1 missing value." in history[-1]["content"]
+    assert history[-1]["content"].count("I excluded 1 missing value.") == 1
+    assert "raw-missing value token" in app.full_report(state)
+    history, state = turn(chat, choice, history, state)
+    result, manifest = saved(job)
+    html, report = app.report_outputs(state)
+    assert result.human_acceptance == outcome and result.execution_status == "completed"
+    assert chat.server.calls == before and len(before) == 2 and len(chat.analysis_entries) == 1
+    assert manifest["data_review"]["status"] == "approved"
+    assert preview in report and plan in report and "Data review — approved" in report
+    assert "**Human acceptance:** " + outcome in report and "**Human acceptance:** pending" not in report
+    assert "<summary>Results at full precision" in html and "Data preview" in html
+    assert "Request log" in report and "/observations" in report
+    assert app.report_outputs(app.start_over(state)[1]) == app.report_outputs({})

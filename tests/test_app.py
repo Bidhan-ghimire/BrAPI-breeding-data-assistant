@@ -93,14 +93,18 @@ def test_approve_then_accept_in_the_chat(live):
     server, kwargs, tmp_path = live
     history, state = turn(Q, [], {}, kwargs)
     assert "Review this plan before approving" in history[-1]["content"] and "Reply **approve**" in history[-1]["content"] and "job" in state
-    assert "| S1 | SYNTHETIC yield trial S1 |" in history[-1]["content"]                # the scope, in words, on the screen
+    assert "Study — SYNTHETIC yield trial S1" in history[-1]["content"]
+    assert "SYNTHETIC yield trial S1 (ID S1)" in app.full_report(state)
+    assert "Trait — fresh root yield" in history[-1]["content"] and "ID V1" in app.full_report(state)
     assert server.calls == []                                                     # the question alone fetches nothing
     history, state = turn("approve", history, state, kwargs)
     assert server.calls == ["/observations", "/observationunits"]
     assert "Numbers (from typed claims only)" not in history[-1]["content"] and "Reply **accept**" in history[-1]["content"]
     assert "Numbers (from typed claims only)" in app.full_report(state)  # complete audit evidence remains accessible
     assert "GA · clone A" in history[-1]["content"] and "GB · clone B" in history[-1]["content"]
-    assert "| Mean | 12 t/ha |" in history[-1]["content"] and "| Mean | 24 t/ha |" in history[-1]["content"]
+    assert "| GA · clone A | 12 t/ha | 2 |" in history[-1]["content"] and "| GB · clone B | 24 t/ha | 2 |" in history[-1]["content"]
+    assert "**18** t/ha" in history[-1]["content"] and "Sample standard deviation" not in history[-1]["content"]
+    assert "7.83156" in app.full_report(state)
     history, state = turn("accept", history, state, kwargs)
     assert "**Accepted.**" in history[-1]["content"] and "job" not in state
     assert "**Human acceptance:** accepted" in app.full_report(state)

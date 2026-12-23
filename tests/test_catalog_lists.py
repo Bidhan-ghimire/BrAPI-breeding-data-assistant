@@ -275,11 +275,13 @@ def test_locations_seasons_and_programs_come_from_the_study_catalog_with_study_c
 
 def test_without_a_cached_catalog_the_catalog_setup_comes_first_then_the_list_says_when_it_was_fetched(lists):
     history, state = lists.turn("list traits with yield", bootstrap=True)
-    assert "CATALOG SETUP APPROVAL NEEDED" in history[-1]["content"] and state["job"].waiting_on == ctl.CATALOG_PROMPT
+    assert "CATALOG SETUP APPROVAL NEEDED" in app.full_report(state)
+    assert "Reply **approve**" in history[-1]["content"] and state["job"].waiting_on == ctl.CATALOG_PROMPT
     history, state = lists.turn("list traits with yield", history, state, bootstrap=True)    # no catalog yet: a new question
     assert history[-1]["content"].startswith("That sounds like a new question: “list traits with yield”. Reply **drop**")
     history, state = lists.turn("keep", history, state, bootstrap=True)
-    assert "CATALOG SETUP APPROVAL NEEDED" in history[-1]["content"] and lists.server.calls == []
+    assert "CATALOG SETUP APPROVAL NEEDED" in app.full_report(state)
+    assert "Reply **approve**" in history[-1]["content"] and lists.server.calls == []
     history, state = lists.turn("approve", history, state, bootstrap=True)
     content = history[-1]["content"]
     assert content.startswith("**Trait names containing “yield”: 12 of 46.**") and "job" not in state
