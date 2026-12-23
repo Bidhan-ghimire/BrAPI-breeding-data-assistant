@@ -2,8 +2,6 @@
 
 [![GitHub clones since Dec 8, 2026](https://raw.githubusercontent.com/Bidhan-ghimire/BrAPI-breeding-data-assistant/clone-stats/clones.svg)](https://github.com/Bidhan-ghimire/BrAPI-breeding-data-assistant/blob/clone-stats/clones.csv)
 
-![Workflow showing the Coordinator, Data Retriever and Data Analyst agents, MCP, BrAPI-compliant databases, and human-in-the-loop verification](docs/images/workflow.png)
-
 **Ask questions about breeding data in everyday language. Review the evidence before using the answer.**
 
 BreedAPI Chat Agent helps breeders and agricultural engineers find studies, explore recorded traits, and summarize measurements through a chat website. The demonstration connects to public data in **SweetPotatoBase**.
@@ -11,6 +9,8 @@ BreedAPI Chat Agent helps breeders and agricultural engineers find studies, expl
 The demonstration runs on **Hugging Face Spaces** and opens in your web browser. No software installation is needed.
 
 **[Open the demonstration](https://huggingface.co/spaces/bidhanghimire/brapi-breeding-assistant)**
+
+**Try one trial.** [Check a sweetpotato mean](docs/check-a-result.md) against its sample size and rating scale. The guide includes a worked example with a zero and a missing score. [Share what you could verify or where you got stuck](https://github.com/Bidhan-ghimire/BrAPI-breeding-data-assistant/issues/new?template=research_feedback.yml).
 
 ## What can I ask?
 
@@ -38,6 +38,8 @@ Choose **Cancel** to stop a pending request or **New question** to begin again. 
 The **FAQ & How to use** tab contains examples and help, including the data sharing policy.
 
 ## How it works
+
+![Workflow showing the Coordinator, Data Retriever and Data Analyst agents, MCP, BrAPI-compliant databases, and human-in-the-loop verification](docs/images/workflow.png)
 
 Three AI agent roles work together, with **human-in-the-loop verification**:
 

@@ -16,6 +16,6 @@ short_description: Explore breeding data with MCP and human review
 
 This is the Hugging Face Space card. Use it as the Space's root README.md alongside the application files; it selects the MCP-enabled app_space.py entrypoint.
 
-[Project description and source code](https://github.com/Bidhan-ghimire/BreedAPI-Chat-Agent)
+[Project description and source code](https://github.com/Bidhan-ghimire/BrAPI-breeding-data-assistant)
 
 This software is available under the [MIT License](https://opensource.org/license/mit). Database data and third-party libraries retain their own terms.
