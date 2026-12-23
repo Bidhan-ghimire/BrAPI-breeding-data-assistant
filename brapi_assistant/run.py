@@ -51,6 +51,7 @@ from brapi_assistant.contracts import (
     approval_mismatches,
     dump_json,
 )
+from brapi_assistant import databases
 from brapi_assistant.access_policy import ACCESS_NOTES_PATH, access_notes_review_date
 from brapi_assistant.llm import PLAN_DONE_ENDED, REPEAT_ENDED, Budget, ModelClient, compact_tool_result, run_agent_loop
 from brapi_assistant.mcp.mcp_bridge import BridgeError, McpTools
@@ -152,6 +153,14 @@ class RunConfig:
     catalog_max_age_hours: float | None = None   # APP_CATALOG_MAX_AGE_HOURS: saved catalogs older than this count as missing
     catalog_refresh: bool = False          # "refresh catalogs": a catalog setup run that downloads the saved catalogs again
 
+    database: str | None = None  # named public source for this run, or the existing deployment setting
+
+    def with_database(self, name: str) -> RunConfig:
+        databases.source(name)
+        # The original operator approval is specific to the default source.
+        return replace(self, database=name,
+                       catalog_standing_approval=self.catalog_standing_approval and name == databases.DEFAULT)
+
     @property
     def uses_memory_mcp(self) -> bool:
         return not self.direct and self.mcp_transport == "memory"
@@ -204,6 +213,11 @@ class RunConfig:
                                                        or not math.isfinite(self.catalog_max_age_hours)
                                                        or not 1 <= self.catalog_max_age_hours <= 8760):
             problems.append("catalog_max_age_hours must be a number of hours from 1 to 8760")
+        if self.database is not None:
+            if self.database not in databases.ENABLED:
+                problems.append("Choose an available breeding database.")
+            if self.catalog_standing_approval and self.database != databases.DEFAULT:
+                problems.append("Catalog approval cannot transfer between databases.")
         if self.catalog_standing_approval and standing_review_date(self.access_notes) is None:
             problems.append(STANDING_REVIEW_PROBLEM.format(notes=Path(self.access_notes).name))
         return problems
@@ -651,7 +665,7 @@ class Controller:
         self.catalog_tables: dict[str, catalog_lists.CatalogTable] = {}  # those two tables, with their fetch times (catalog lists)
         self.catalog_list: catalog_lists.CatalogList | None = None      # a list run's answer
         self.catalog_set_aside: str | None = None    # why the saved catalogs were set aside (too old, or "refresh catalogs")
-        settings = load_settings()
+        settings = self._settings = databases.for_run(load_settings(), self.config.database)
         self.cache_dir = Path(self.config.cache_dir) if self.config.cache_dir else settings.cache_dir / "live"
         self.base_url = settings.base_url
 
@@ -700,7 +714,7 @@ class Controller:
         return self.base_url
 
     def _live_settings(self) -> Settings:
-        settings = replace(load_settings(), cache_dir=self.cache_dir)
+        settings = replace(self._settings, cache_dir=self.cache_dir)
         if self.config.read_timeout is not None:
             settings = replace(settings, read_timeout=self.config.read_timeout,
                                operation_deadline=max(settings.operation_deadline, 2 * self.config.read_timeout))

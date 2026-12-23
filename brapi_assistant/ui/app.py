@@ -31,6 +31,7 @@ import threading
 from typing import Any, Callable, Iterator, Mapping
 from urllib.parse import urlsplit
 
+from brapi_assistant import databases
 from brapi_assistant.catalog import catalog_lists
 from brapi_assistant.catalog import catalog_summary
 from brapi_assistant.chat import chat_memory
@@ -58,7 +59,7 @@ CHAT_CONCURRENCY_ID = "chat_steps"
 CHAT_QUEUE_SIZE = 20
 TABLE_ROWS_SHOWN = 15              # rows of a long table shown in the chat; answer.md keeps every row
 EXAMPLES = (                       # the first was answered live on 2026-09-29 (run_20260929T183240_3aec99); the others are catalog questions
-    "In study 05DISE178HFLNO7, what is the pooled mean of the variable 'Reaction to Fusarium Wilt estimating 0-5'?",
+    databases.SOURCES[databases.DEFAULT].example,
     "Which studies have a 2026 season?",
     "How many locations are in the catalog?",
 )
@@ -375,14 +376,16 @@ def _shorten(text: str) -> str:
     return text[:SHOWN_QUESTION_CHARS].rstrip() + " … (shortened here; the run's notes keep the whole question)"
 
 
-def _faq() -> list[tuple[str, str]]:
+def _faq(database: str | None = None) -> list[tuple[str, str]]:
     try:
-        return faq_items(source_markdown(), data_sharing_policy=hosted_notice())
+        return faq_items(source_markdown(database) if database else source_markdown(), data_sharing_policy=hosted_notice())
     except Exception:  # a settings problem must not break a help answer
         return faq_items("The assistant reads public records from the configured breeding database.")
 
 
-def _source_name() -> str:
+def _source_name(database: str | None = None) -> str:
+    if database:
+        return source_host(databases.source(database).url)
     try:
         return source_host(load_settings().base_url) or "the breeding database"
     except Exception:
@@ -390,8 +393,8 @@ def _source_name() -> str:
 
 
 def _ask_front_door(text: str, triage_model: Callable[[], Any], *, catalog: catalog_summary.CatalogSummary | None = None,
-                    earlier: str = "") -> triage.TriageDecision | None:
-    return triage.ask_model(text, triage_model, source=_source_name(), reference=triage.reference_text(_faq()),
+                    earlier: str = "", database: str | None = None) -> triage.TriageDecision | None:
+    return triage.ask_model(text, triage_model, source=_source_name(database), reference=triage.reference_text(_faq(database)),
                             catalog=catalog.for_message(text) if catalog is not None else "", earlier=earlier)
 
 
@@ -422,7 +425,8 @@ def _ask_to_talk(text: str, triage_model: Callable[[], Any], label: str, history
     saved catalog, none of the app's earlier questions and no answer of the app in view; only the message, the person's
     own last messages, the help reference, whether the tab already said what the app covers, and whether a reply of the
     app is already in this chat (_introduced). None: the line written by code is shown (triage.ask_to_talk says when)."""
-    return triage.ask_to_talk(text, triage_model, label=label, source=_source_name(), reference=triage.reference_text(_faq()),
+    database = state.get("database")
+    return triage.ask_to_talk(text, triage_model, label=label, source=_source_name(database), reference=triage.reference_text(_faq(database)),
                               earlier_words=_earlier_words(history, text), coverage_said=bool(state.get("coverage_said")),
                               introduced=_introduced(history))
 
@@ -477,7 +481,7 @@ def _remember_result(state: dict[str, Any], job: Job, event: tuple[str, Any]) ->
                      acceptance=str(getattr(result, "human_acceptance", "pending")))
 
 
-KEPT_FOR_A_NEW_QUESTION = ("guide_shown", "memory", "coverage_said")    # what a new question keeps of the tab's state
+KEPT_FOR_A_NEW_QUESTION = ("guide_shown", "memory", "coverage_said", "database")    # what a new question keeps of the tab's state
 CATALOG_ANSWER_ID = "a catalog answer, no run"         # a remembered catalog answer has no run ID
 
 
@@ -503,7 +507,8 @@ def _reply_without_run(label: str, topic: str | None, text: str, state: dict[str
     model_text, offer_lookup = (talk.reply, talk.offer_lookup) if talk is not None else ("", True)
     show_guide = label == "greeting_or_smalltalk" and not state.get("guide_shown")     # "Questions to try" once per tab
     said = bool(state.get("coverage_said"))
-    content = triage.front_door_reply(label, model_text, text=text, topic=topic, faq=_faq(), source=_source_name(),
+    database = state.get("database")
+    content = triage.front_door_reply(label, model_text, text=text, topic=topic, faq=_faq(database), source=_source_name(database),
                                       show_guide=show_guide, offer_lookup=offer_lookup, coverage_said=said)
     if show_guide:
         state = {**state, "guide_shown": True}
@@ -604,8 +609,9 @@ def budget_reply(error: Exception, after: str = "") -> str:
 
 
 def _ask_while_waiting(text: str, job: Job, triage_model: Callable[[], Any]) -> conversation.WaitingDecision | None:
+    database = getattr(getattr(job.controller, "config", None), "database", None)
     prompt = conversation.waiting_prompt(kind=conversation.waiting_kind(_waiting_on(job)), pending=_pending_questions(job),
-                                         source=_source_name(), reference=triage.reference_text(_faq()))
+                                         source=_source_name(database), reference=triage.reference_text(_faq(database)))
     return conversation.ask_model(text, triage_model, prompt=prompt)
 
 
@@ -619,7 +625,7 @@ def _route_waiting_decision(decision: conversation.WaitingDecision | None, text:
     if decision is None:                                                # no model or no decision: what the run can take goes
         return ("run", text, state) if sendable else ("reply", conversation.not_understood(kind, pending), state)
     if decision.label in ("side_question", "out_of_scope"):          # answered; the run keeps waiting (never drop or keep)
-        fallback = triage.out_of_scope_line(_source_name(), example=False) if decision.label == "out_of_scope" else ""
+        fallback = triage.out_of_scope_line(_source_name(state.get("database")), example=False) if decision.label == "out_of_scope" else ""
         return "reply", conversation.side_reply(decision.reply, kind, pending, fallback=fallback), state
     if decision.label == "new_data_question":
         return "reply", conversation.drop_or_keep_question(text), {**state, "new_question": text}
@@ -741,7 +747,8 @@ def respond(message: str, history: list[Message], state: dict[str, Any], *, make
             catalog = _saved_catalog(config_for, text)
             earlier_text = chat_memory.for_model(memory)
             try:
-                decision = _ask_front_door(text, triage_model, catalog=catalog, earlier=earlier_text)
+                decision = _ask_front_door(text, triage_model, catalog=catalog, earlier=earlier_text,
+                                           database=state.get("database"))
             except ModelProviderError as exc:                                  # the model budget is used up: no run
                 after = DROPPED_NOTHING_STARTED if dropped else NOTHING_STARTED
                 history[-1] = {"role": "assistant", "content": budget_reply(exc, after)}
@@ -801,19 +808,29 @@ def respond(message: str, history: list[Message], state: dict[str, Any], *, make
 # The page
 # --------------------------------------------------------------------------
 
-def source_markdown() -> str:
+def source_markdown(database: str | None = None) -> str:
     """Data-source details belong in the FAQ, not above the conversation."""
-    settings = load_settings()
+    url = databases.source(database).url if database else load_settings().base_url
+    switching = ""
+    if database:
+        switching = ("The **Breeding database** menu shows which sources are available in this public demo. "
+                     "A source marked **Access required** needs a login and permission. Choosing it keeps your "
+                     "current database and chat. Please keep credentials out of the chat.\n\n")
+        if len(databases.ENABLED) > 1:
+            switching += ("Finish a pending request or use **New question** before switching. Copy your report first. "
+                          "Switching clears the conversation and report in this tab. Each database has its own "
+                          "catalog and approvals.\n\n")
     return ("The assistant reads public records from the configured breeding database through **BrAPI**, "
             "a standard way to access breeding data. It does not edit the database.\n\n"
-            f"Current data source: `{settings.base_url}`. Results depend on the records available there.")
+            f"{switching}Current data source: `{url}`. Results depend on the records available there.")
 
 
-def source_details(make_config: Callable[[str], RunConfig]) -> str:
+def source_details(make_config: Callable[[str], RunConfig], database: str | None = None) -> str:
     """The help page's answer about the data source: source_markdown, then when the saved catalogs were downloaded and who
     approves a catalog download (catalog_source_line), with the page's own settings."""
     line = catalog_source_line(make_config)
-    return source_markdown() + (f" {line}" if line else "")
+    source = source_markdown(database) if database else source_markdown()
+    return source + (f" {line}" if line else "")
 
 
 def catalog_source_line(make_config: Callable[[str], RunConfig]) -> str:
@@ -915,20 +932,50 @@ def after_step(state: dict[str, Any] | None):
 
 def start_over(state: dict[str, Any] | None) -> tuple[list[Message], dict[str, Any], str]:
     """New question: a run that waits for a reply is ended (cancel; it is still recorded) and the chat is cleared, and so is
-    the tab's memory of earlier questions. The tab keeps only one thing: that it has already shown the example questions."""
+    the tab's memory of earlier questions. Keep the current database and whether the guide has appeared."""
     _close_job(state or {})
-    return [], {k: v for k, v in (state or {}).items() if k == "guide_shown"}, ""
+    return [], {k: v for k, v in (state or {}).items() if k in ("guide_shown", "database")}, ""
 
 
 def build_ui(*, make_config: Callable[[str], RunConfig] = live_config, make_models: Callable[[], Models] = default_models,
-             preflight: Callable[[str], list[str]] | None = None, triage_model: Callable[[], Any] | None = default_triage_model):
+             preflight: Callable[[str], list[str]] | None = None, triage_model: Callable[[], Any] | None = default_triage_model,
+             database: str | None = None, source_preflight: Callable | None = None):
     import gradio as gr
 
+    def config_for(name):
+        if name is None:
+            return make_config
+        databases.source(name)
+        return lambda q: make_config(q).with_database(name)
+
+    def samples(name):
+        return [[databases.source(name).example], [EXAMPLES[1]], [EXAMPLES[2]]]
+
+    def details(name):
+        return source_details(config_for(name), name) if name else source_details(make_config)
+
+    def tab_state(current, selected):
+        # Gradio expires the conversation after inactivity. Restore only the visible, allowlisted selection.
+        if not current and database:
+            return {"database": selected if selected in databases.ENABLED else database}
+        return current or {}
+
+    picker = None
     with gr.Blocks(title="Breeding data assistant", fill_height=False) as demo:
         gr.HTML(HERO_HTML, elem_id="brapi-hero")
         with gr.Tabs(selected="assistant", elem_id="brapi-tabs"):
             with gr.Tab("Assistant", id="assistant", elem_id="brapi-assistant"):
-                chat = gr.Chatbot(height="min(62vh, 620px)", min_height=350, show_label=False, layout="bubble",
+                if database:
+                    note = ("Switching clears the chat and report. Copy your results first."
+                            if len(databases.ENABLED) > 1 else
+                            f"This public demo can read **{database}**. The other databases require sign-in and permission.")
+                    with gr.Row(elem_id="brapi-source"):
+                        picker = gr.Dropdown(choices=databases.choices(), value=database, label="Breeding database",
+                                             allow_custom_value=False, filterable=False, interactive=True,
+                                             elem_id="brapi-database", min_width=245, scale=4)
+                        switch_note = gr.Markdown(note, elem_id="brapi-switch-note", min_width=245, scale=6)
+                chat = gr.Chatbot(height="min(55vh, 550px)" if database else "min(62vh, 620px)",
+                                  min_height=350, show_label=False, layout="bubble",
                                   buttons=["copy"], placeholder=PLACEHOLDER, elem_id="brapi-chat")
                 box = gr.Textbox(placeholder="Ask about a study, trait, year or location…", show_label=False,
                                  autofocus=False, lines=1, max_lines=5, scale=0, submit_btn=True, elem_id="brapi-composer")
@@ -938,7 +985,11 @@ def build_ui(*, make_config: Callable[[str], RunConfig] = live_config, make_mode
                     accept = gr.Button("Accept", variant="primary", size="sm", scale=0, min_width=110, visible=False)
                     reject = gr.Button("Reject", variant="secondary", size="sm", scale=0, min_width=110, visible=False)
                     new = gr.Button("New question", variant="secondary", size="sm", scale=0, min_width=140)
-                gr.Examples(examples=[[e] for e in EXAMPLES], inputs=[box], label="Try a question", elem_id="brapi-examples")
+                if database:
+                    examples = gr.Dataset(samples=samples(database), components=[box], type="index",
+                                          label="Try a question", elem_id="brapi-examples")
+                else:
+                    gr.Examples(examples=[[e] for e in EXAMPLES], inputs=[box], label="Try a question", elem_id="brapi-examples")
                 with gr.Accordion("Full report · sources & methods", open=False, elem_id="brapi-report"):
                     sections = gr.HTML(report_html(None), elem_id="brapi-sections", js_on_load=None)
                     with gr.Accordion("Copy complete report", open=False):
@@ -953,45 +1004,96 @@ def build_ui(*, make_config: Callable[[str], RunConfig] = live_config, make_mode
                     with gr.Column(scale=2, min_width=240):
                         gr.Markdown(QUESTION_GUIDE, elem_classes=["brapi-help-card"])
                 source_answer = None
-                for question, answer in faq_items(source_details(make_config), data_sharing_policy=hosted_notice()):
+                for question, answer in faq_items(details(database), data_sharing_policy=hosted_notice()):
                     with gr.Accordion(question, open=False, elem_classes=["brapi-faq-item"]):
                         shown = gr.Markdown(answer)
                     if question == SOURCE_FAQ:
                         source_answer = shown
-                if source_answer is not None and catalog_source_line(make_config):   # setting on: the catalogs' date as it
-                    demo.load(lambda: source_details(make_config), None, source_answer,  # is when the page opens (off: no
+                if source_answer is not None and catalog_source_line(config_for(database)):   # setting on: the catalogs' date as it
+                    demo.load(lambda: details(database), None, source_answer,  # is when the page opens (off: no
                               api_visibility="private", queue=False, show_progress="hidden")   # page-load event, as before)
         state = gr.State({}, time_to_live=REPLY_TIMEOUT_S + 60, delete_callback=_close_job)
-        controls = [box, new, approve, cancel, accept, reject]              # the order locked() and after_step() use
+        picker_inputs = [picker] if picker is not None else []
+        controls = [box, new, approve, cancel, accept, reject, *picker_inputs]
+        event_options = {"concurrency_id": CHAT_CONCURRENCY_ID, "concurrency_limit": 1, "api_visibility": "private"}
 
-        def on_submit(message, history, current):
-            yield from respond(message, history or [], current or {}, make_config=make_config, make_models=make_models, preflight=preflight,
-                               triage_model=triage_model)
+        def lock_controls():
+            return (*locked(), gr.update(interactive=False)) if database else locked()
+
+        def unlock_controls(current):
+            if not database:
+                return after_step(current)
+            return (*after_step(current), gr.update(value=current["database"], interactive="job" not in current))
+
+        def turn(message, history, current, selected, *, typed):
+            name = current.get("database")
+            job = current.get("job")
+            # Check the queued browser event against the server-side session and any pending approval.
+            if database and (selected != name or name not in databases.ENABLED
+                             or (job is not None and job.controller.config.database != name)):
+                gr.Warning("The database changed. Check the selection before sending your message again.")
+                yield gr.skip(), current, gr.skip()
+                return
+            factory = config_for(name)
+            check = preflight
+            if source_preflight is not None:
+                check = lambda q: source_preflight(q, factory)
+            yield from respond(message, history or [], current, make_config=factory, make_models=make_models,
+                               preflight=check, triage_model=triage_model if typed else None)
+
+        def on_submit(message, history, current, selected=None):
+            yield from turn(message, history, tab_state(current, selected), selected, typed=True)
 
         def pressing(word: str | Callable[[dict[str, Any] | None], str]):
-            def on_press(history, current):                                # a button is the same as typing its word ...
-                if not (current or {}).get("job"):                         # ... unless nothing waits any more (e.g. after 15 minutes)
+            def on_press(history, current, selected=None):
+                if not (current or {}).get("job"):
                     yield (list(history or []) + [{"role": "assistant", "content": "Nothing is waiting for that reply now; ask a new question."}],
-                           current or {}, "")
+                           tab_state(current, selected), "")
                     return
-                said = word(current) if callable(word) else word            # the first button: the word its screen asks for
-                yield from respond(said, history or [], current or {}, make_config=make_config, make_models=make_models, preflight=preflight)
+                said = word(current) if callable(word) else word
+                yield from turn(said, history, current, selected, typed=False)
             return on_press
 
-        # One queue group for state-changing callbacks; hidden API endpoints add no authentication.
-        event_options = {"concurrency_id": CHAT_CONCURRENCY_ID, "concurrency_limit": 1, "api_visibility": "private"}
-        (box.submit(locked, None, controls, **event_options)
-            .then(on_submit, inputs=[box, chat, state], outputs=[chat, state, box], **event_options)
+        if picker is not None:
+            def switch_database(selected, current):
+                # Treat even a delayed change event as untrusted. Never cancel a waiting job by switching.
+                prior = current.get("database")
+                if (selected not in databases.ENABLED or selected == prior or "job" in current
+                        or len(databases.ENABLED) == 1):
+                    message = note
+                    if selected in databases.SOURCES and selected not in databases.ENABLED:
+                        message = (f"**{selected}** requires sign-in and permission. "
+                                   f"**{prior or database}** is still selected.")
+                    return (gr.update(value=prior or database), *(gr.skip() for _ in range(7)), message)
+                fresh = {"database": selected}
+                return (gr.update(value=selected), [], fresh, "", *report_outputs(fresh),
+                        gr.update(samples=samples(selected)), details(selected), note)
+
+            def choose_example(index, current, selected=None):
+                rows = samples(tab_state(current, selected)["database"])
+                return rows[index][0] if isinstance(index, int) and 0 <= index < len(rows) else gr.skip()
+
+            picker.input(switch_database, [picker, state],
+                         [picker, chat, state, box, sections, report, examples, source_answer, switch_note],
+                         show_progress="hidden", **event_options)
+            examples.click(choose_example, [examples, state, picker], box, show_progress="hidden", **event_options)
+
+        (box.submit(lock_controls, None, controls, **event_options)
+            .then(on_submit, inputs=[box, chat, state, *picker_inputs], outputs=[chat, state, box], **event_options)
             .then(report_outputs, inputs=[state], outputs=[sections, report], **event_options)
-            .then(after_step, inputs=[state], outputs=controls, **event_options))
+            .then(unlock_controls, inputs=[state], outputs=controls, **event_options))
         for button, word in ((approve, first_button_word), (cancel, "cancel"), (accept, "accept"), (reject, "reject")):
-            (button.click(locked, None, controls, **event_options)
-                .then(pressing(word), inputs=[chat, state], outputs=[chat, state, box], **event_options)
+            (button.click(lock_controls, None, controls, **event_options)
+                .then(pressing(word), inputs=[chat, state, *picker_inputs], outputs=[chat, state, box], **event_options)
                 .then(report_outputs, inputs=[state], outputs=[sections, report], **event_options)
-                .then(after_step, inputs=[state], outputs=controls, **event_options))
-        (new.click(start_over, inputs=[state], outputs=[chat, state, box], **event_options)
+                .then(unlock_controls, inputs=[state], outputs=controls, **event_options))
+
+        def new_question(current, selected=None):
+            return start_over(tab_state(current, selected))
+
+        (new.click(new_question if database else start_over, inputs=[state, *picker_inputs], outputs=[chat, state, box], **event_options)
             .then(report_outputs, inputs=[state], outputs=[sections, report], **event_options)
-            .then(after_step, inputs=[state], outputs=controls, **event_options))
+            .then(unlock_controls, inputs=[state], outputs=controls, **event_options))
     return demo
 
 

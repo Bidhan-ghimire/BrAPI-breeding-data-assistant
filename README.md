@@ -7,7 +7,7 @@
 
 **Ask questions about breeding data in everyday language. Review the evidence before using the answer.**
 
-BreedAPI Chat Agent helps breeders and agricultural engineers find studies, explore recorded traits, and summarize measurements through a chat website. The demonstration connects to public data in **SweetPotatoBase**.
+BreedAPI Chat Agent helps breeders and agricultural engineers find studies, explore recorded traits, and summarize measurements through a chat website. The demonstration opens on **SweetPotatoBase**.
 
 The demonstration runs on **Hugging Face Spaces** and opens in your web browser. No software installation is needed.
 
@@ -29,6 +29,10 @@ Replace the text in square brackets with names from your database. Begin with **
 The assistant provides descriptive results, such as counts, means and missing-data summaries. These can help you understand the evidence available for breeding decisions. The current version does not perform genetic evaluation or recommend which parents to cross or which lines to advance. A mean across recorded observations is not an adjusted breeding value.
 
 ## Use the assistant
+
+Open **Breeding database** above the chat to check which source you can query. The public demo reads **SweetPotatoBase**. When checked on December 23, 2026, **CassavaBase**, **YamBase** and **MusaBase** required login and permission for their BrAPI study and trait catalogs. The menu marks these sources **Access required**. Choosing one leaves the active database, draft, chat and report unchanged. Never enter credentials in the chat.
+
+Each tab uses one database at a time. **Full report** identifies the source. If multiple sources are available, copy the report before switching. A switch clears the conversation, draft and report in that tab. Each source has its own catalogs and approvals. Finish a pending request or use **New question** to end it before switching. **New question** keeps your current database.
 
 1. **Ask your question.** Open the demonstration and type in the Assistant tab. Answer any clarification questions in the chat.
 2. **Review the proposed request.** Check the database, study, trait and scope. Choose **Approve** when they match your question. The first question may also ask to prepare a catalog: a list of available studies and traits.
