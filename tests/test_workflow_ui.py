@@ -56,9 +56,9 @@ def test_cancel_and_closing_a_retriever_question_end_the_wait():
 def test_review_shows_data_and_requires_continuation_separate_from_answer_acceptance():
     job = waiting_job(DATA_REVIEW_PROMPT)
     content, finished = app.render(job, ("prompt", DATA_REVIEW_PROMPT))
-    assert "6 rows in the approved study" in content and "| 12 |" in content
+    assert "Full report" in content and "| 12 |" not in content
     assert "**continue**" in content and "**cancel**" in content
-    assert "accept the final answer separately" in content
+    assert "only these data" in content and "review the answer separately" in content
     assert not finished and not job.answer_shown
     assert app.reply_buttons({"job": job}) == (True, True, False, False)
 
@@ -101,7 +101,7 @@ def test_accept_cannot_act_as_a_data_review_continue_and_cancel_stays_cancel():
     assert job.inbox.get_nowait() == "cancel"
 
 
-def test_full_report_updates_to_the_reviewed_data_instead_of_the_old_plan():
+def test_unrelated_text_cannot_become_part_of_the_current_questions_report():
     job = waiting_job("approve / edit / cancel: ")
 
     def fetched_data_ready():
@@ -115,5 +115,6 @@ def test_full_report_updates_to_the_reviewed_data_instead_of_the_old_plan():
     assert box == "" and updated["job"] is job
     assert "Reply **continue**" in history[-1]["content"]
     assert app.full_report(updated) == job.controller.data_review_screen()
+    assert "| 12 |" in app.full_report(updated) and "| 12 |" not in history[-1]["content"]
     assert "Old approval scope" not in app.full_report(updated)
     assert job.inbox.get_nowait() == "approve"  # the earlier fetch approval did not also continue analysis

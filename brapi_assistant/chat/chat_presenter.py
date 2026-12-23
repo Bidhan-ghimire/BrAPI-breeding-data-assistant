@@ -127,7 +127,8 @@ def _names(rows: list[dict[str, str]], column: str, key: str, name_column: str) 
                               if row.get(column, "") == key and _plain(row.get(name_column, ""))}))
 
 
-def _catalog_block(claims: list[Claim], sources: _Sources, source_label: str, *, focus_count: bool = False) -> list[str] | None:
+def _catalog_block(claims: list[Claim], sources: _Sources, source_label: str, *, focus_count: bool = False,
+                   conversational: bool = False) -> list[str] | None:
     first = claims[0]
     column = first.grouping[0]
     rows = sources.rows(tuple(sorted(first.source_artifact_hashes)))
@@ -155,6 +156,12 @@ def _catalog_block(claims: list[Claim], sources: _Sources, source_label: str, *,
     lines = [f"**{_text(title)}: {total}{source_label}**", ""]
     # Only redundant one-per-ID frequencies can be omitted; conflicting/additional counts stay visible.
     if focus_count and distinct and (not frequency or (set(counts) == source_ids and all(value == 1 for value in counts.values()))):
+        if conversational and column in NAMES:
+            noun = {"studyDbId": "study", "locationDbId": "location", "observationVariableDbId": "trait",
+                    "observationUnitDbId": "observation unit", "seasonDbId": "season", "programDbId": "program"}.get(column)
+            if noun:
+                label = noun if len(keys) == 1 else title.lower()
+                return [f"I found **{len(keys)} distinct {label}** in the matching records."]
         return [*lines, f"Based on {_text(first.denominator.name)}: {first.denominator.n}."]
     headers = ["ID", *[label for _, label in name_columns]]
     show_frequency = bool(frequency) and (not distinct or any(value != 1 for value in counts.values()))
@@ -185,6 +192,10 @@ def _mean_focus(controller: Any, claims: list[Claim]) -> bool:
         return False
     if any(claim.kind in ("rank", "correlation", "anova") or _THRESHOLD_ID.match(claim.claim_id) for claim in claims):
         return False
+    return _asks_for_mean_only(plan)
+
+
+def _asks_for_mean_only(plan: Any) -> bool:
     words = person_words(getattr(plan, "question", ""))
     if not re.search(r"\b(?:mean|average)\b", words, re.I):
         return False
@@ -837,7 +848,8 @@ def _is_cv(claim: Claim) -> bool:
 
 
 
-def _numeric_blocks(claims: list[Claim], sources: _Sources, source_labels: dict[tuple[str, ...], str], *, focus_mean: bool = False) -> list[str]:
+def _numeric_blocks(claims: list[Claim], sources: _Sources, source_labels: dict[tuple[str, ...], str], *,
+                    focus_mean: bool = False, conversational: bool = False) -> list[str]:
     groups: dict[tuple[Any, ...], list[Claim]] = defaultdict(list)
     for claim in claims:
         key = (tuple(sorted(claim.source_artifact_hashes)), tuple(sorted(claim.filters.items())), tuple(claim.grouping),
@@ -858,7 +870,7 @@ def _numeric_blocks(claims: list[Claim], sources: _Sources, source_labels: dict[
             names = [_names(rows, column, value, name_column) for name_column, _ in name_columns]
             about.append(" · ".join([value, *[name for name in names if name]]))
         title = "; ".join(about) or ("Plots without a value" if all(_is_percent_missing(claim) for claim in group) else "Summary")
-        if not focus_mean or about or source_labels.get(hashes):
+        if not focus_mean or about or (not conversational and source_labels.get(hashes)):
             lines += [f"**{_text(title)}{source_labels.get(hashes, '')}**", ""]
         rendered = []
         for claim in group:
@@ -895,6 +907,13 @@ def _numeric_blocks(claims: list[Claim], sources: _Sources, source_labels: dict[
             units = "Analysis units: not checked by a row count."  # "unknown" read as contradicting a block that has them (q14)
         if focus_mean:
             lines += ["", f"n = {first.denominator.n} ({_text(first.denominator.name)}). {units}", ""]
+        elif conversational and not all(_is_percent_missing(claim) and claim.value is None for claim in group):
+            basis = f"Based on {first.denominator.n} {_text(first.denominator.name)}."
+            if first.n_independent_units != first.denominator.n:
+                basis += " " + units
+            lines += ["", basis, ""]
+            if not _claim_method(first).startswith(("valid values used as recorded", "group mean of valid values")):
+                lines += [_text(_claim_method(first)), ""]
         elif all(_is_percent_missing(claim) and claim.value is None for claim in group):    # no count beside "not available"
             lines += ["", f"Method: {_text(_claim_method(first))}.", ""]
         else:
@@ -1168,10 +1187,146 @@ def _fallback_notes(notes: list[str]) -> list[str]:
 _ROUND_NOTE = re.compile(r"(?:clarification \d+: |still not ready after )")
 
 
-def answer_summary(controller: Any) -> str:
-    """One compact answer from typed claims; no model narrative or internal evidence IDs. A model-note line with a number that
-    nothing backs is left out (decision (31)(b), rule (3): _shown_notes)."""
-    return _answer(controller, None)
+# Only move the client's exact bookkeeping lines. A new qualification or warning stays visible.
+_SEARCH_LOG = re.compile(r"""(?:search_studies: name_contains (['"]).*\1 applied client-side to \d+ records|"""
+                         r"""list_variables: literal case-insensitive match (['"]).*\2 on \d+ variables)""")
+_PLOT_LOG = re.compile(re.escape("get_observations: " + brapi_client.PLOT_RECORDS_NOTE)
+                       + r": \d+ units read, \d+ values of variable \S+ kept; values of other variables were dropped "
+                         r"before any table, preview or answer \(the raw pages stay in the local request cache\)")
+
+
+def _brief_limits(notes: list[str], *, single_mean: bool = False) -> list[str]:
+    """Human versions of known messages. Never summarize a partial timing gap as a missing date for every plot."""
+    limits = []
+    timing = []
+    for text in dict.fromkeys(notes):
+        raw = note_backing.plain(text)
+        if _SEARCH_LOG.fullmatch(raw) or _PLOT_LOG.fullmatch(raw):
+            continue
+        dates = _ALL_MISSING_DATES.fullmatch(raw)
+        if dates and dates[1] == dates[2] and int(dates[1]):
+            timing.append("measurement dates")
+        elif raw == _CODE_STAGE_LIMIT:
+            timing.append("growth stage")
+        elif raw == _CODE_AVERAGE_LIMIT:
+            subject = "This average is" if single_mean else "These averages are"
+            limits.append(f"{subject} unadjusted and can't establish genetic superiority.")
+        elif excluded := re.fullmatch(r"Excluded: (\d+) — (?:\(evidence in Full report\): )?"
+                                      r"(raw-missing value token|invalid or non-finite value token)\.", raw):
+            count = int(excluded[1])
+            reason = "missing" if excluded[2].startswith("raw-missing") else "invalid or non-finite"
+            limits.append(f"I excluded {count} {reason} value{'s' if count != 1 else ''}.")
+        elif raw == "Distinct IDs alone do not establish statistical independence.":
+            continue  # Keep this general methods reminder in the report. Specific warnings stay here.
+        else:
+            limits.append(text)
+    if timing:
+        limits.insert(0, "The source doesn't specify " + " or ".join(dict.fromkeys(timing)) + ".")
+    limits = list(dict.fromkeys(limits))
+    if not limits:
+        return []
+    if len(limits) == 1:
+        return [limits[0], ""]
+    return ["**What to keep in mind**", "", *["- " + item for item in limits], ""]
+
+
+def _short_number(value: int | float) -> str:
+    """Round for conversation only. Never turn a non-zero result into a zero."""
+    if isinstance(value, int):
+        return str(value)
+    if value and abs(value) < 0.01:
+        return format(value, ".3g")
+    if value.is_integer():
+        return str(int(value))
+    return f"{value:.2f}"
+
+
+def _mean_reply(controller: Any, mean: Claim, claims: list[Claim], sources: _Sources) -> list[str] | None:
+    """A single, identified source can be described directly. Keep the normal labelled tables for other cases."""
+    if (mean.value is None or mean.filters or mean.grouping or len(mean.source_artifact_hashes) != 1
+            or not mean.transformation.startswith("mean of valid values;")):
+        return None
+    artifacts = [a for a in getattr(controller.retrieval, "artifacts", [])
+                 if a.sha256 == mean.source_artifact_hashes[0]]
+    if len(artifacts) != 1 or artifacts[0].kind != "observations" or not artifacts[0].complete:
+        return None
+    table = artifacts[0]
+    if len(table.study_ids) != 1 or len(table.variable_ids) != 1:
+        return None
+    meta = table.measurement
+    evidence = meta.unit_evidence
+    if (evidence and evidence.kind in {"conflict", "ambiguous"}) or mean.unit != meta.unit:
+        return None
+    variable = table.variable_ids[0]
+    metadata = getattr(controller, "metadata", None)
+    study = _study_names(metadata, table.study_ids)[0]
+    raw = next((v.name for v in getattr(metadata, "variables", []) if v.variable_id == variable), "")
+    trait = _trait_name(raw or meta.trait or "", evidence) or f"variable {variable}"
+    score = evidence and evidence.kind == "scale" and evidence.label and not mean.unit
+    suffix = f"on the {evidence.label}" if score else sources.unit_suffix(mean)
+    quantity = "pooled mean" if re.search(r"\bpooled\b", person_words(controller.plan.question), re.I) else "mean"
+    intro = f"**{quantity.capitalize()}** = **{_short_number(mean.value)}** {_text(suffix)}"
+    context = f"For **{_text(trait)}** in **{_text(study)}**,"
+    n, basis = mean.denominator.n, mean.denominator.name
+    if basis == "valid numeric values, one per observation unit" and mean.n_independent_units == n:
+        rosters = [c for c in claims if _is_percent_missing(c) and c.value is not None
+                   and table.sha256 in c.source_artifact_hashes and c.n_independent_units == n
+                   and c.denominator.name == "plots on the study's plot list" and c.denominator.n >= n]
+        if len(rosters) == 1:
+            total = rosters[0].denominator.n
+            sample = f"I found a valid observation for **{n} of {total}** listed plot{'s' if total != 1 else ''}."
+        else:
+            sample = f"I used **{n}** valid observation{'s' if n != 1 else ''}, one per observation unit."
+    else:
+        sample = f"I used **{n}** {_text(basis)}."
+        if mean.n_independent_units is None:
+            sample += " The number of distinct units is unknown."
+        elif mean.n_independent_units != n:
+            sample += f" These cover {mean.n_independent_units} recorded units."
+    if score:
+        sample += f" The {_text(evidence.source)} gives the rating scale. Scores may represent categories."
+    elif evidence and evidence.kind == "inferred":
+        sample += f" I inferred the unit from {_text(evidence.source)}."
+    return [intro, "", f"{context} {sample}", ""]
+
+
+def _group_means(controller: Any, claims: list[Claim], sources: _Sources) -> list[str] | None:
+    """Only collapse a plain pooled summary and means per entry from the same complete observations."""
+    plan = getattr(controller, "plan", None)
+    if getattr(getattr(plan, "statistic", None), "kind", None) != "mean" or not _asks_for_mean_only(plan):
+        return None
+    pooled = [c for c in claims if c.kind == "mean" and not c.filters and not c.grouping]
+    groups = [c for c in claims if c.kind == "mean" and set(c.filters) == {"germplasmDbId"}]
+    if len(pooled) != 1 or not groups:
+        return None
+    mean = pooled[0]
+    grouped_ids = {c.claim_id for c in groups}
+    for c in claims:
+        if (c.source_artifact_hashes != mean.source_artifact_hashes or c.n_independent_units != c.denominator.n
+                or c.value is None or (c.kind != "count" and not _is_cv(c) and c.unit != mean.unit)
+                or not c.transformation.endswith("valid values used as recorded (one row per observation unit)")):
+            return None
+        if c.claim_id not in grouped_ids:
+            if c.filters or c.grouping or c.denominator != mean.denominator:
+                return None
+            if c.kind not in {"mean", "min", "max", "sd", "count", "median"} and not _is_cv(c):
+                return None
+    intro = _mean_reply(controller, mean, claims, sources)
+    if not intro:
+        return None
+    rows = sources.rows(tuple(mean.source_artifact_hashes)) or []
+    table = []
+    for c in groups:
+        key = c.filters["germplasmDbId"]
+        name = _names(rows, "germplasmDbId", key, "germplasmName")
+        entry = f"{key} · {name}" if name else key
+        table.append([entry, f"{_number(c.value)} {sources.unit_suffix(c)}", str(c.denominator.n)])
+    return [*intro, "Here are the means for each entry.", "", *_table(["Entry", "Mean", "Valid observations"], table), ""]
+
+
+def answer_summary(controller: Any, *, conversational: bool = False) -> str:
+    """Chat uses verified facts only. The detailed formatter keeps the number checks for the audit record."""
+    return _answer(controller, None, conversational=conversational)
 
 
 def note_line(note: str) -> str:
@@ -1189,7 +1344,7 @@ def dropped_notes(controller: Any) -> list[dict[str, Any]]:
     return dropped
 
 
-def _answer(controller: Any, dropped: list[dict[str, Any]] | None) -> str:
+def _answer(controller: Any, dropped: list[dict[str, Any]] | None, *, conversational: bool = False) -> str:
     status = getattr(controller, "execution_status", "unknown")
     analysis = getattr(controller, "analysis", None)
     retrieval = getattr(controller, "retrieval", None)
@@ -1198,6 +1353,8 @@ def _answer(controller: Any, dropped: list[dict[str, Any]] | None) -> str:
                  "canceled": "Question canceled", "needs_clarification": "More detail is needed", "limit_reached": "A request limit was reached"}.get(status, "No verified answer is available")
         empty = _empty_tables(controller) if getattr(retrieval, "status", None) == "completed" else []
         reasons = list(dict.fromkeys([*_ledger_reasons(controller), *_caveats(controller, []), *empty]))
+        if conversational:
+            reasons = [r for r in reasons if not r.startswith(_UNVERIFIED)]
         provider = _provider_failure(controller)
         if provider is not None:
             raw_error, code, message = provider
@@ -1236,6 +1393,8 @@ def _answer(controller: Any, dropped: list[dict[str, Any]] | None) -> str:
     if facts:
         lines = render_metadata_facts(facts)
         limits, model_notes = _caveat_groups(controller, [])
+        if conversational:
+            return "\n".join([*lines, "", *_brief_limits(limits)]).strip()
         tail = "Full report contains the source records and evidence for these fields."
         model_notes = _shown_notes(controller, model_notes, [*lines, *_limit_blocks(limits, []), tail], dropped)
         lines += ["", *_limit_blocks(limits, model_notes)]
@@ -1244,6 +1403,15 @@ def _answer(controller: Any, dropped: list[dict[str, Any]] | None) -> str:
     claims = list(analysis.claims)
     focus_mean = _mean_focus(controller, claims)
     focus_count = _count_focus(controller, claims)
+    if conversational and focus_mean:
+        # Only suppress extra statistics calculated from the same numeric sample.
+        mean = next(c for c in claims if c.kind == "mean")
+        focus_mean = all((c.source_artifact_hashes == mean.source_artifact_hashes
+                          and c.filters == mean.filters and c.grouping == mean.grouping
+                          and c.denominator == mean.denominator
+                          and (c.kind in {"mean", "min", "max", "sd", "count", "median"} or _is_cv(c)))
+                         or (_is_percent_missing(c) and set(mean.source_artifact_hashes) <= set(c.source_artifact_hashes))
+                         for c in claims)
     displayed_claims = [claim for claim in claims if claim.kind == "mean"] if focus_mean else claims
     sources = _Sources(getattr(getattr(controller, "ctx", None), "registry", None))
     hashes = list(dict.fromkeys(tuple(sorted(claim.source_artifact_hashes)) for claim in claims))
@@ -1276,15 +1444,23 @@ def _answer(controller: Any, dropped: list[dict[str, Any]] | None) -> str:
     lines: list[str] = [*ranking, *thresholds, *correlations, *anova_lines, *gxe_lines, *pair_lines, *stress_lines, *heterosis_lines, *plot_h2_lines]
     in_catalog_titles: set[str] = set()              # distinct counts a catalog block's title already leads with
     for key, group in buckets.items():
-        block = _catalog_block(group, sources, source_labels.get(key[0], ""), focus_count=focus_count)
+        block = _catalog_block(group, sources, source_labels.get(key[0], ""), focus_count=focus_count,
+                               conversational=conversational)
         if block is None:
             other.extend(group)
         else:
             lines += [*block, ""]
             in_catalog_titles |= {claim.claim_id for claim in group if claim.transformation == DISTINCT}
-    lines += _numeric_blocks(other, sources, source_labels, focus_mean=focus_mean)
+    direct = None
+    if conversational and not lines and not in_ranking and other:
+        direct = (_mean_reply(controller, other[0], claims, sources) if focus_mean
+                  else _group_means(controller, other, sources))
+    lines += direct or _numeric_blocks(other, sources, source_labels, focus_mean=focus_mean, conversational=conversational)
     lines = [*_count_lead(controller, claims, in_catalog_titles, source_labels), *lines]
     notes = measurement_notes(getattr(getattr(controller, "retrieval", None), "artifacts", []))
+    if conversational:
+        # The report gives each variable's full provenance. Keep warnings and inferred units in view.
+        notes = [n for n in notes if "Unit withheld" in n or (not direct and not n.endswith(" in scale.units."))]
     if notes and any(c.kind != "count" for c in claims):
         lines += [*(_text(note) for note in notes), ""]
     caveats, model_notes = _caveat_groups(controller, claims)
@@ -1298,6 +1474,8 @@ def _answer(controller: Any, dropped: list[dict[str, Any]] | None) -> str:
                 warning = _text("An additional statistic could not be calculated: " + claim.missing_reason)
                 if warning not in caveats:
                     caveats.append(warning)
+    if conversational:
+        return "\n".join([*lines, *_brief_limits(caveats, single_mean=focus_mean)]).strip()
     tail = ("Other calculated statistics remain in Full report, together with the complete methods and evidence."
             if focus_mean and len(displayed_claims) < len(claims) else "Full report contains the complete methods and evidence.")
     model_notes = _shown_notes(controller, model_notes, [*lines, *_limit_blocks(caveats, []), tail], dropped)
@@ -1306,60 +1484,132 @@ def _answer(controller: Any, dropped: list[dict[str, Any]] | None) -> str:
     return "\n".join(lines)
 
 
+def _study_names(metadata: Any, ids: list[str], *, exact: bool = False) -> list[str]:
+    studies = {s.study_id: s.name for s in getattr(metadata, "studies", []) or []}
+    names = Counter(studies.values())
+    result = []
+    for key in ids:
+        name = studies.get(key)
+        if not name:
+            result.append(f"study {key}")
+        elif exact or len(ids) > 1 or names[name] > 1:
+            result.append(f"{name} (ID {key})")
+        else:
+            result.append(name)
+    return result
+
+
+def _trait_name(name: str, evidence: Any) -> str:
+    """Drop a trailing ontology ID and a repeated rating range only when the scale is known."""
+    label = re.sub(r"\s*\|CO_331:\d{7}$", "", name.strip())
+    if evidence and evidence.kind == "scale":
+        span = re.search(r"\s+estimating (\d+)\s*[-–]\s*(\d+)$", label, re.I)
+        if span and evidence.label == f"{span[1]}–{span[2]} scale":
+            label = label[:span.start()]
+    return label or name
+
+
+def scope_lines(controller: Any, *, exact: bool = False) -> list[str]:
+    manifest = controller.manifest
+    metadata = getattr(controller, "metadata", None)
+    studies = _study_names(metadata, manifest.observation_study_ids, exact=exact)
+    variables = {v.variable_id: v for v in getattr(metadata, "variables", []) or []}
+    names = {key: _trait_name(v.name, v.unit_evidence) for key, v in variables.items()}
+    duplicates = Counter(names.values())
+    traits = []
+    for key in manifest.observation_variable_ids:
+        var = variables.get(key)
+        name = names.get(key)
+        if not name:
+            label = f"variable {key}"
+        elif exact or len(manifest.observation_variable_ids) > 1 or duplicates[name] > 1:
+            label = f"{var.name} (ID {key})"
+        else:
+            label = name
+        traits.append(f"{label} · {unit_label(var, 'unit not stated')}")
+    return [*(f"Study — {s}" for s in studies), *(f"Trait — {t}" for t in traits)]
+
+
 def approval_summary(controller: Any) -> str:
-    """Show the exact permission being requested without duplicating the technical manifest."""
+    """Describe exactly the read-only request. Technical limits and IDs are in the same turn's report."""
     manifest, plan = controller.manifest, controller.plan
     if manifest is None or plan is None:
         return "No validated fetch plan is ready. See Full report for details."
-    metadata = getattr(controller, "metadata", None)
-    studies = {study.study_id: study for study in (getattr(metadata, "studies", []) or [])}
-    variables = {variable.variable_id: variable for variable in (getattr(metadata, "variables", []) or [])}
-    pairs, units = required_fetches(plan, manifest)
-    lines = [_text(approval_lead(manifest, plan)), ""]
-    carried = carried_over_line(controller.config)               # a follow-up: what was carried over, written by code
+    ids = manifest.observation_study_ids
+    pairs, rosters = required_fetches(plan, manifest)
+    host = _text(source_host(manifest.base_url))
+    snapshot = manifest.origin == "snapshot"
+    source = f"the offline copy of {host}" if snapshot else host
+    if not ids:
+        lead = _text(approval_lead(manifest, plan)) if not snapshot else (
+            f"I'll use only the public catalogs in {source}. No measurements or live requests are needed.")
+    else:
+        parts = []
+        if pairs:
+            parts.append("the measurements")
+        if rosters:
+            parts.append("the plot list" if len(rosters) == 1 else "the plot lists")
+        requested = " and ".join(parts) or "the requested records"
+        lead = f"May I read {requested} from {source}?"
+    lines = [lead, ""]
+    carried = carried_over_line(controller.config)
     if carried:
         lines += [_text(carried), ""]
-    lines += ["**Review this plan before approving**", "", f"Source: {_text(manifest.base_url)}."]
-    if manifest.origin == "snapshot":
-        lines += ["Uses an offline snapshot; no live requests."]
-    else:
-        fresh = getattr(controller, "catalog_fetched_at", None) or "unknown date"
-        setup = getattr(controller, "catalog_setup", None) or {}
-        origin = "prepared during this question" if setup.get("status") == "completed" else "previously cached"
-        lines += [f"Catalogs: {origin}; fetched {_text(fresh)}. Cached replies are reused."]
-    if manifest.observation_study_ids:
-        lines += ["", "**Observation scope**", ""]
-        rows = []
-        for study_id in manifest.observation_study_ids:
-            study = studies.get(study_id)
-            rows.append([study_id, getattr(study, "name", "") or "Not stated"])
-        lines += _table(["Study ID", "Study"], rows)
-        if manifest.observation_variable_ids:
-            lines += ["", "Traits: " + "; ".join(
-                _text(f"{variable_id} · {getattr(variables.get(variable_id), 'name', '') or 'name not stated'} "
-                      f"({unit_label(variables.get(variable_id), 'unit not stated')})")
-                for variable_id in manifest.observation_variable_ids) + "."]
-        excluded = ("the plot records also carry other traits' values, which are dropped before any table, preview or answer "
-                    "(the raw pages stay in the local request cache)"
-                    if brapi_client.reads_plot_records(manifest.base_url) else "other observations are excluded")   # C8, 2026-10-22
-        lines += [f"At least {len(pairs) + len(units)} data fetches: {len(pairs)} study/trait requests and {len(units)} plot rosters.",
-                  f"Approval covers only these observation study IDs and trait IDs; {excluded}."]
-    else:
-        lines += ["", "**Catalog question: no observation requests.**"]
-        scoped = list(plan.scope.study_ids)
-        if scoped:
-            shown = ", ".join(_text(study_id) for study_id in scoped[:10])
-            tail = f"; {len(scoped) - 10} additional matched IDs are not shown here" if len(scoped) > 10 else ""
-            lines += [f"Matched studies: {len(scoped)}. IDs: {shown}{tail}."]
-    filters = {key: value for key, value in plan.scope.filters.model_dump().items()
-               if key != "contract_version" and value not in (None, "", [])}
-    if filters:
-        lines += ["Filters: " + "; ".join(f"{_text(key)} = {_text(value)}" for key, value in filters.items()) + "."]
-    lines += ["Allowed data: " + ", ".join(_text(family) for family in manifest.endpoint_families) + ".",
-              f"Limits: {manifest.max_http_attempts} HTTP attempts, {manifest.max_observation_studies} observation studies, "
-              f"{controller.config.max_fetches} data fetch calls, and {controller.budget.max_model_calls} model calls."]
-    if scope_needs_a_check(controller.config.question, list(plan.scope.study_ids), metadata):
-        lines += ["**Check the scope:** the planner interpreted your question as several studies. Cancel if you meant one."]
-    lines += ["", "Approve authorizes this read-only plan. It does not accept the eventual answer. Cancel stops here; "
-              "edit can only narrow the study list. Full report contains the exact plan and approval details."]
+    lines += ["**Review this plan before approving**", ""]
+    if ids:
+        lines += ["- " + _text(line) for line in scope_lines(controller)]
+    elif plan.scope.study_ids:
+        if len(plan.scope.study_ids) == 1:
+            name = _study_names(getattr(controller, "metadata", None), list(plan.scope.study_ids))[0]
+            lines += [f"I matched **{_text(name)}**."]
+        else:
+            lines += [f"I matched {len(plan.scope.study_ids)} studies. You can check the list in **Full report**."]
+    filters = {k: v for k, v in plan.scope.filters.model_dump().items()
+               if k != "contract_version" and v not in (None, "", [])}
+    lines += [f"- {_text(key.replace('_', ' ').capitalize())} — {_text(value)}" for key, value in filters.items()]
+    if scope_needs_a_check(controller.config.question, list(plan.scope.study_ids), getattr(controller, "metadata", None)):
+        lines += ["", "**Check the scope.** I matched several studies. Cancel if you meant one."]
+    if pairs and brapi_client.reads_plot_records(manifest.base_url):
+        lines += ["", "I'll use plot records to keep recorded zeros. They can include other traits, which I exclude "
+                      "from the tables, previews and answer. The app caches the original records locally."]
+    lines += ["", "This read-only request needs your approval. See **Full report** for IDs and request limits."]
     return "\n".join(lines)
+
+
+def review_summary(controller: Any) -> str:
+    """Use the already checked counts, never a preview sample or a new query."""
+    verified = (getattr(controller, "data_review", None) or {}).get("artifacts", [])
+    retrieval = getattr(controller, "retrieval", None)
+    artifacts = {a.artifact_id: a for a in getattr(retrieval, "artifacts", [])}
+    lines = []
+    metadata = getattr(controller, "metadata", None)
+    for record in verified:
+        a = artifacts.get(record["artifact_id"])
+        if a is None or not record["complete"] or (a.sha256, a.row_count) != (record["sha256"], record["row_count"]):
+            return "Please check the saved data preview in **Full report** before continuing."
+        n = record["row_count"]
+        if a.kind == "observations":
+            detail = "observation" if n == 1 else "observations"
+            trait = _trait_name(a.measurement.trait or "", a.measurement.unit_evidence)
+            if trait:
+                detail += f" for {trait}"
+            elif a.variable_ids:
+                detail += " for variable " + ", ".join(a.variable_ids)
+            detail += " · " + unit_label(a.measurement, "unit not stated")
+        elif a.kind == "observation_units":
+            detail = "entry in the plot list" if n == 1 else "entries in the plot list"
+        else:
+            detail = ("row" if n == 1 else "rows") + " in " + a.kind.replace("_", " ")
+        studies = _study_names(metadata, a.study_ids)
+        if studies:
+            detail += " · " + ", ".join(studies)
+        lines.append(f"- **{n}** {_text(detail)}")
+    notes = [_text(w) for w in getattr(retrieval, "warnings", []) if not w.lower().startswith(_RETRIEVER_NOTE)]
+    if _zeros_left_out(controller):
+        notes.append(ZEROS_LEFT_OUT)
+    if not lines:
+        return "Please check the saved data preview in **Full report** before continuing."
+    host = source_host(getattr(controller, "base_url", "") or "")
+    source = f" from {_text(host)}" if host else ""
+    return "\n".join([f"Here's what I retrieved{source}. I haven't started the analysis yet.", "", *lines, "",
+                      *_brief_limits(notes), "Check the sample rows in **Full report → Data preview** before continuing."])

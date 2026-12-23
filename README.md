@@ -29,9 +29,9 @@ The assistant provides descriptive results, such as counts, means and missing-da
 
 1. **Ask your question.** Open the demonstration and type in the Assistant tab. Answer any clarification questions in the chat.
 2. **Review the proposed request.** Check the database, study, trait and scope. Choose **Approve** when they match your question. The first question may also ask to prepare a catalog: a list of available studies and traits.
-3. **Check the retrieved data.** When a preview appears, check the table names, sample rows and completeness notes. Choose **Continue to analysis** when you are satisfied. The preview is a sample, not every row.
-4. **Read the result and its evidence.** Open **Full report · sources & methods** below the conversation. Check the source, units, number of observations, missing values and calculation before using the result.
-5. **Record your review.** Choose **Accept** or **Reject**. Acceptance records your review; it does not certify scientific correctness. Copy the report if you want to keep it.
+3. **Check the retrieved data.** When prompted, open **Full report → Data preview** to check the table names, sample rows and completeness notes. Choose **Continue to analysis** when you are satisfied. The preview is a sample, not every row.
+4. **Read the result and its evidence.** Open **Full report · sources & methods** below the conversation. Chat may round a mean for readability. Expand the sections to check the original calculation, sample size, units, limitations and earlier requests.
+5. **Record your review.** Choose **Accept** or **Reject**. Acceptance records your review; it does not certify scientific correctness. Use the copy button under **Copy complete report** to save this question’s evidence before starting another question.
 
 Choose **Cancel** to stop a pending request or **New question** to begin again. Changing to a different study or trait may require a new request and approval. A request waiting for your reply expires after 15 minutes.
 

@@ -146,6 +146,19 @@ CSS = """
   background: var(--brapi-surface);
   margin-top: 4px;
 }
+#brapi-sections { color: var(--brapi-ink); min-width: 0; font-size: 14px; }
+#brapi-sections details { border-top: 1px solid var(--brapi-line); padding: 4px 0; }
+#brapi-sections summary { color: var(--brapi-green); font-weight: 600; cursor: pointer; padding: 10px 4px; }
+#brapi-sections p { margin: 6px 4px; overflow-wrap: anywhere; line-height: 1.55; }
+#brapi-sections h4 { color: var(--brapi-ink); font-weight: 600; margin: 16px 4px 6px; }
+#brapi-sections pre, #brapi-sections .evidence-table {
+  overflow: auto; max-height: 22rem; max-width: 100%; margin: 8px 0 12px;
+}
+#brapi-sections pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.6; }
+#brapi-sections table { width: 100%; border-collapse: collapse; color: var(--brapi-ink); font-size: 13px; }
+#brapi-sections :is(th, td) { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--brapi-line); }
+#brapi-sections th { position: sticky; top: 0; background: var(--brapi-soft); white-space: nowrap; }
+#brapi-sections td { max-width: 28rem; overflow-wrap: break-word; vertical-align: top; }
 #brapi-report textarea {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 12px; line-height: 1.7;

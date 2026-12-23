@@ -127,7 +127,7 @@ def test_old_catalogs_are_set_aside_and_downloaded_again_only_after_approve(plac
 def test_catalogs_within_the_limit_or_without_one_are_used_as_before(place, max_age):
     history, state = turn(Q, [], {}, place.kwargs(max_age))
     assert "Review this plan before approving" in history[-1]["content"] and place.server.calls == []
-    assert "previously cached; fetched 2026-06-01T00:00:00+00:00" in history[-1]["content"]      # the screen gives the date
+    assert "2026-06-01T00:00:00+00:00" not in history[-1]["content"] and "Full report" in history[-1]["content"]
     assert "catalogs       : cached copy fetched 2026-06-01T00:00:00+00:00 (not re-fetched)" in app.full_report(state)
     app._close_job(state)
 

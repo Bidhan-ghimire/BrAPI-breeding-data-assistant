@@ -166,21 +166,18 @@ def approval_controller(observations=True):
 def test_approval_preserves_exact_observation_scope_source_limits_and_semantics():
     view = approval_controller()
     shown = cp.approval_summary(view)
-    assert "| S12 |" in shown and "V1" in shown
-    assert "https://synthetic.invalid/brapi/v2" in shown and "previously cached" in shown
-    assert "2026-09-29T12:00:00+00:00" in shown
-    assert "20 HTTP attempts" in shown and "12 observation studies" in shown and "15 data fetch calls" in shown
-    assert "does not accept the eventual answer" in shown
-    assert "manifest sha256" not in shown and "run_presenter" not in shown
+    assert all(f"study S{i}" in shown for i in range(1, 13)) and "V1" in shown
+    assert "synthetic.invalid" in shown and "read-only" in shown
+    assert "request limits" in shown and "Full report" in shown
+    assert not any(tech in shown for tech in ("HTTP attempts", "manifest sha256", "run_presenter", "2026-09-29T"))
 
 
 def test_catalog_approval_does_not_imply_observation_permission():
     view = approval_controller(observations=False)
     view.catalog_setup = {"status": "completed"}
     shown = cp.approval_summary(view)
-    assert "no observation requests" in shown and "prepared during this question" in shown
-    assert "Matched studies: 12" in shown and "2 additional matched IDs are not shown here" in shown
-    assert "0 observation studies" in shown and "**Observation scope**" not in shown
+    assert "no measurements" in shown and "only public catalog records" in shown
+    assert "matched 12 studies" in shown and "Full report" in shown and "HTTP attempts" not in shown
 
 
 def test_an_empty_table_named_by_the_retriever_is_said_once():
@@ -210,3 +207,13 @@ def test_the_answer_names_a_planned_empty_table_once(tmp_path):
     shown = cp.answer_summary(view)
     assert report.status == "completed" and shown.count(cp._text(EMPTY_NOTE)) == 1
     assert "variable 77012: no rows were returned" not in shown
+
+
+def test_a_simple_distinct_count_is_conversational_and_still_checks_the_table(ctx):
+    aid = save_studies(ctx, [{"studyDbId": str(i), "studyName": f"Trial {i}"} for i in range(4)])
+    claims = counted(ctx, aid, distinct_by="studyDbId")
+    view = controller(ctx, claims)
+    view.plan = SimpleNamespace(statistic=SimpleNamespace(kind="count"), question="How many studies are there?")
+    assert cp.answer_summary(view, conversational=True) == "I found **4 distinct studies** in the matching records."
+    view.plan.question = "How many studies are there? List them."
+    assert "Trial 3" in cp.answer_summary(view, conversational=True)
