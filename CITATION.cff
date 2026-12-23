@@ -5,7 +5,7 @@ title: BreedAPI Chat Agent
 authors:
   - family-names: Ghimire
     given-names: Bidhan
-repository-code: "https://github.com/Bidhan-ghimire/BreedAPI-Chat-Agent"
+repository-code: "https://github.com/Bidhan-ghimire/BrAPI-breeding-data-assistant"
 url: "https://huggingface.co/spaces/bidhanghimire/brapi-breeding-assistant"
 date-released: 2026-09-30
 abstract: "A conversational assistant for public breeding data, using Coordinator, Data Retriever and Data Analyst agents, MCP, BrAPI and human-in-the-loop verification."

@@ -1,0 +1,46 @@
+name: Trial summary feedback
+description: Tell us what you could check in a trial summary or where you got stuck.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        GitHub issues are public. Please omit private trials, names of participants,
+        credentials, screenshots of records, chat logs and full reports.
+        For a calculation error, use the [bug report](https://github.com/Bidhan-ghimire/BrAPI-breeding-data-assistant/issues/new?template=bug_report.yml).
+  - type: dropdown
+    id: task
+    attributes:
+      label: What did you try?
+      options:
+        - Built-in sweetpotato example
+        - Another public study or trait
+        - Worked example in the guide
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: How far did you get?
+      options:
+        - I stopped before getting a result
+        - I read the result without checking it
+        - I checked the report but still had questions
+        - I checked the report and could follow the calculation
+        - I compared the result with a separate calculation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: What could you verify or what got in your way?
+      description: One sentence is enough. If you checked against another source, say how and whether it agreed.
+      placeholder: I found the number of scores but could not tell whether any plots were scored twice.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: When and where did you try it?
+      description: A demo date or a local release tag helps us reproduce what you saw.
