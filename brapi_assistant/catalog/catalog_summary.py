@@ -37,6 +37,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from brapi_assistant.agents.coordinator import KnownMetadata
+from brapi_assistant import databases
 from brapi_assistant.brapi_client import BrapiClient, load_settings
 from brapi_assistant.mcp.brapi_mcp_server import EXPORT_SHAPES
 from brapi_assistant.cache_store import CacheStore
@@ -355,7 +356,7 @@ def from_cache(config: Any) -> CatalogSummary | None:
     """The summary of the catalogs a run with this configuration would load, or None when they are not completely cached
     (or anything else goes wrong: the front door then works as before, without it)."""
     try:
-        settings = load_settings()
+        settings = databases.for_run(load_settings(), getattr(config, "database", None))
         cache_dir = Path(config.cache_dir) if getattr(config, "cache_dir", None) else settings.cache_dir / "live"
         key = (str(cache_dir.resolve()), settings.base_url)
         with _lock:
