@@ -114,6 +114,9 @@ def test_switch_clears_chat_memory_pending_question_reports_and_draft_without_io
     assert "Switching clears" in note
     assert "musabase.org" in faq and "sweetpotatobase.org" not in faq
     assert samples["samples"][0][0] == picker.choose_example(0, state) != app.EXAMPLES[0]
+    assert samples["sample_labels"][0] == databases.source("MusaBase").example
+    index = samples["sample_labels"].index("Find yield traits")
+    assert samples["samples"][index][0] == picker.choose_example(index, state) == "list traits with yield"
     assert not picker.server.calls and "old data" == old["full_report"]
     assert app._source_name("MusaBase") == "musabase.org"
     assert "musabase.org" in dict(app._faq("MusaBase"))[app.SOURCE_FAQ]
