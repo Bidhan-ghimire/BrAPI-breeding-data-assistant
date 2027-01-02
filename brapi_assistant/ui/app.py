@@ -58,10 +58,12 @@ SHOWN_QUESTION_CHARS = 600         # a planner question can list hundreds of var
 CHAT_CONCURRENCY_ID = "chat_steps"
 CHAT_QUEUE_SIZE = 20
 TABLE_ROWS_SHOWN = 15              # rows of a long table shown in the chat; answer.md keeps every row
+YIELD_QUERY = "list traits with yield"
 EXAMPLES = (                       # the first was answered live on 2026-09-29 (run_20260929T183240_3aec99); the others are catalog questions
     databases.SOURCES[databases.DEFAULT].example,
     "Which studies have a 2026 season?",
     "How many locations are in the catalog?",
+    YIELD_QUERY,
 )
 Message = dict[str, str]           # {"role": "user" | "assistant", "content": markdown}
 
@@ -949,7 +951,9 @@ def build_ui(*, make_config: Callable[[str], RunConfig] = live_config, make_mode
         return lambda q: make_config(q).with_database(name)
 
     def samples(name):
-        return [[databases.source(name).example], [EXAMPLES[1]], [EXAMPLES[2]]]
+        questions = (databases.source(name).example, *EXAMPLES[1:]) if name else EXAMPLES
+        labels = ["Find yield traits" if q == YIELD_QUERY else q for q in questions]
+        return [[q] for q in questions], labels
 
     def details(name):
         return source_details(config_for(name), name) if name else source_details(make_config)
@@ -985,11 +989,19 @@ def build_ui(*, make_config: Callable[[str], RunConfig] = live_config, make_mode
                     accept = gr.Button("Accept", variant="primary", size="sm", scale=0, min_width=110, visible=False)
                     reject = gr.Button("Reject", variant="secondary", size="sm", scale=0, min_width=110, visible=False)
                     new = gr.Button("New question", variant="secondary", size="sm", scale=0, min_width=140)
+                rows, labels = samples(database)
                 if database:
-                    examples = gr.Dataset(samples=samples(database), components=[box], type="index",
+                    examples = gr.Dataset(samples=rows, sample_labels=labels, components=[box], type="index",
                                           label="Try a question", elem_id="brapi-examples")
                 else:
-                    gr.Examples(examples=[[e] for e in EXAMPLES], inputs=[box], label="Try a question", elem_id="brapi-examples")
+                    gr.Examples(examples=rows, example_labels=labels, inputs=[box],
+                                label="Try a question", elem_id="brapi-examples")
+                gr.Markdown("**Total root yield** includes all harvested storage roots. "
+                            "**Marketable yield** includes only roots that meet the trial’s grading rules.\n\n"
+                            "Choose **Find yield traits**, then send the question to search for “yield” in trait names. "
+                            "The list doesn’t show which traits a study recorded. "
+                            "Use an exact name from the list to ask about your study.",
+                            elem_id="brapi-yield-help")
                 with gr.Accordion("Full report · sources & methods", open=False, elem_id="brapi-report"):
                     sections = gr.HTML(report_html(None), elem_id="brapi-sections", js_on_load=None)
                     with gr.Accordion("Copy complete report", open=False):
@@ -1066,11 +1078,12 @@ def build_ui(*, make_config: Callable[[str], RunConfig] = live_config, make_mode
                                    f"**{prior or database}** is still selected.")
                     return (gr.update(value=prior or database), *(gr.skip() for _ in range(7)), message)
                 fresh = {"database": selected}
+                rows, labels = samples(selected)
                 return (gr.update(value=selected), [], fresh, "", *report_outputs(fresh),
-                        gr.update(samples=samples(selected)), details(selected), note)
+                        gr.update(samples=rows, sample_labels=labels), details(selected), note)
 
             def choose_example(index, current, selected=None):
-                rows = samples(tab_state(current, selected)["database"])
+                rows, _ = samples(tab_state(current, selected)["database"])
                 return rows[index][0] if isinstance(index, int) and 0 <= index < len(rows) else gr.skip()
 
             picker.input(switch_database, [picker, state],
