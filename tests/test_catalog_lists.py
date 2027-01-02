@@ -34,6 +34,7 @@ from pathlib import Path
 
 import pytest
 
+from brapi_assistant import databases
 from brapi_assistant.ui import app
 from brapi_assistant.catalog import catalog_lists
 from brapi_assistant import run as ctl
@@ -153,8 +154,9 @@ def lists(tmp_path, monkeypatch):
     def runs() -> list[ctl.RunResult]:
         return [ctl.RunResult.model_validate_json(p.read_text(encoding="utf-8")) for p in sorted((tmp_path / "out").glob("run_*/answer.json"))]
 
-    return dataclasses.make_dataclass("Lists", ["turn", "server", "models", "front_door", "runs", "cache_the_catalog", "out"])(
-        turn, server, models, front_door, runs, cache_the_catalog, tmp_path / "out")
+    fields = ["turn", "server", "models", "front_door", "runs", "cache_the_catalog", "out", "make_config"]
+    return dataclasses.make_dataclass("Lists", fields)(
+        turn, server, models, front_door, runs, cache_the_catalog, tmp_path / "out", make_config)
 
 
 def shown_items(content: str) -> list[str]:
@@ -234,6 +236,38 @@ def test_list_all_traits_shows_30_names_the_total_how_to_narrow_and_the_source(l
     assert set(result.retrieval.request_ids) <= set(saved) and all(r["origin"] == "cache" for r in saved.values())
     assert {saved[i]["fetched_at_utc"] for i in result.retrieval.request_ids} == {"2026-06-01T00:00:00Z"}
     assert result.counts.cached_requests == len(saved) and manifest["request_ids"] == list(saved)   # counted once
+
+
+@pytest.mark.parametrize("database", [None, databases.DEFAULT])
+def test_find_yield_traits_only_fills_the_box_then_uses_the_catalog(lists, monkeypatch, database):
+    if database:
+        monkeypatch.setitem(databases.SOURCES, database, dataclasses.replace(databases.source(database), url=LIVE))
+    ui = app.build_ui(database=database, make_config=lambda q: lists.make_config(q, bootstrap=True),
+                      make_models=lists.models, preflight=lambda q: [], triage_model=lambda: lists.front_door.append(1))
+    examples, = (b for b in ui.blocks.values() if b.elem_id == "brapi-examples")
+    click, = (f for f in ui.fns.values() if (examples._id, "click") in f.targets)
+    submit, = (f.fn for f in ui.fns.values() if f.name == "on_submit")
+    assert examples.label == "Try a question"
+    assert "Fusarium" in examples.sample_labels[0]
+    assert [b.elem_id for b in click.outputs] == ["brapi-composer"]
+    choice = examples.preprocess(examples.sample_labels.index("Find yield traits"))
+    draft = click.fn(choice, {}, database) if database else click.fn(choice)["value"]
+    assert draft == "list traits with yield"
+    assert not lists.runs() and not lists.server.calls and not lists.front_door
+
+    # An empty cache requires permission before either metadata request.
+    history, state, _ = list(submit(draft, [], {}, database))[-1]
+    assert state["job"].waiting_on == ctl.CATALOG_PROMPT and not lists.server.calls
+    history, state, _ = list(submit("approve", history, state, database))[-1]
+    assert shown_items(history[-1]["content"]) == sorted(YIELD_TRAITS, key=str.casefold)
+    assert lists.server.calls == ["/studies", "/variables"]
+
+    # A new visitor can use the saved catalog without any requests or model calls.
+    lists.server.calls.clear()
+    history, state, _ = list(submit(draft, [], {}, database))[-1]
+    assert shown_items(history[-1]["content"]) == sorted(YIELD_TRAITS, key=str.casefold)
+    assert not lists.server.calls and not lists.front_door and lists.models.asked() == 0
+    assert "job" not in state
 
 
 def test_a_filter_word_keeps_only_the_names_containing_it_ignoring_case(lists):
